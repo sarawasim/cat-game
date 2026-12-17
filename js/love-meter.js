@@ -21,7 +21,8 @@ const STYLE = `
 .love.on { opacity:1; transform:translate(-50%, 0) scale(1); }
 .love.full { transform:translate(-50%, 0) scale(1.14); }
 .love .track { flex:1; height:100%; margin-left:22px; border-radius:14px; background:#f7dbe0; overflow:hidden; }
-.love .fill { height:100%; width:0; border-radius:14px; background:linear-gradient(#ff9db3, #ff5d7d); transition:width .35s cubic-bezier(.3, 1.5, .5, 1); }
+.love .fill { height:100%; width:0; border-radius:14px; background:linear-gradient(#ff9db3, #ff5d7d); transition:width .7s linear; }
+.love.full .fill { transition-duration:.2s; }
 .love svg { position:absolute; left:-12px; width:50px; height:50px; overflow:visible; }
 .love svg path { fill:#ff5d7d; stroke:var(--cream, #fff7ec); stroke-width:2.4; stroke-linejoin:round; paint-order:stroke; }
 .love svg.beat { animation:love-beat .32s ease-out; }
