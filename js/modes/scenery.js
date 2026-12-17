@@ -221,12 +221,21 @@ function fairyLights() {
   g.add(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 160, 0.0025, 5), matte('#4a3348')))
   for (let i = 2; i < 96; i += 4) {
     const { x, y } = points[i], color = colors[(i / 2) % 4 | 0]
-    g.add(ball(flat(color, { fog: false }), [0.022, 0.03, 0.022], [x, y - 0.017, 0]))
-    const halo = glow(color, 0.15, [x, y - 0.017, 0.01])
+    g.add(ball(flat(color, { fog: false, transparent: true, depthWrite: false }), [0.022, 0.03, 0.022], [x, y - 0.017, 0]))
+    const halo = glow(color, 0.16, [x, y - 0.017, 0])
     bulbs.push(halo)
     g.add(halo)
   }
-  return { object: g, update(dt, time) { bulbs.forEach((b, i) => { b.material.opacity = 0.5 + 0.22 * Math.sin(time * 1.3 + i * 1.9) }) } }
+  return {
+    object: g,
+    update(dt, time) {
+      bulbs.forEach((b, i) => {
+        const wave = 0.45 + 0.3 * Math.sin(time * (1.4 + (i % 5) * 0.35) + i * 1.9)
+        const sparkle = 0.5 * Math.max(0, Math.sin(time * 0.9 + i * 2.7)) ** 12
+        b.material.opacity = wave + sparkle
+      })
+    },
+  }
 }
 
 function lamp() {
@@ -354,7 +363,7 @@ function teaCorner() {
 
 export function buildCozyRoom(scene) {
   const moving = [windowView(), fairyLights(), teaCorner()]
-  scene.add(floorAndWall(), rug(), curtain(-1), curtain(1), lamp(), bookshelf(), bigPlant(),
+  scene.add(floorAndWall(), rug(), lamp(), bookshelf(), bigPlant(),
     cushion('#7fa8a2', '#f3dcc0', [-0.5, 0.07, -0.86], 0.4), cushion('#e8b36a', '#fff0d8', [-0.43, 0.2, -0.95], 0.31, 0.35),
     ...moving.map((m) => m.object))
 
