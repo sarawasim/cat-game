@@ -85,9 +85,9 @@ export function createAnimator(cat) {
     tailSwing += dt * now.tailSpeed
     cat.tail.forEach((joint, i) => {
       const up = i === 0 ? 0.95 : i < 12 ? 0.045 : -0.11
-      const down = i === 0 ? -0.45 : i < 6 ? 0.06 : 0.03
-      joint.rotation.x = mix(up, down, sit * 0.55)
-      joint.rotation.y = sin(tailSwing - i * 0.24) * 0.055 + sit * 0.05
+      const down = i === 0 ? 0.62 : i < 13 ? 0.085 : 0.16
+      joint.rotation.x = mix(up, down, sit)
+      joint.rotation.y = sin(tailSwing - i * 0.24) * 0.055 + sit * (i < 7 ? -0.2 : 0)
     })
 
     // Ears twitch now and then, and fold back a little when petted.

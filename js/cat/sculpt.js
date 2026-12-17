@@ -10,7 +10,7 @@ export const JOINTS = {
   torso: [0, 0.112, -0.06],
   head: [0, 0.186, 0.078],                  // the neck
   skull: [0, 0.062, 0.012],                 // middle of the head, from the neck
-  ear: [0.072, 0.058, -0.012],              // from the middle of the head
+  ear: [0.066, 0.06, -0.012],              // from the middle of the head
   legs: [[0.035, 0.1, 0.066], [0.042, 0.1, -0.066]],
   tail: [0, 0.13, -0.115],
   tailLinks: 22, tailStep: 0.0095,
@@ -39,9 +39,11 @@ const melt = (a, b, k) => {
 
 const [, HY, HZ] = HEAD
 const headParts = [
-  [lump([0, HY + 0.002, HZ - 0.004], [0.116, 0.086, 0.09]), 0],
-  [lump([-0.062, HY - 0.03, HZ + 0.01], [0.054, 0.044, 0.056]), 0.03],
-  [lump([0.062, HY - 0.03, HZ + 0.01], [0.054, 0.044, 0.056]), 0.03],
+  [lump([0, HY + 0.002, HZ - 0.004], [0.106, 0.086, 0.09]), 0],
+  [lump([-0.054, HY - 0.03, HZ + 0.01], [0.054, 0.044, 0.056]), 0.03],
+  [lump([0.054, HY - 0.03, HZ + 0.01], [0.054, 0.044, 0.056]), 0.03],
+  // A gentle swelling for the cheek tufts to grow from
+  ...[-1, 1].map((s) => [limb([s * 0.08, HY - 0.024, HZ], [s * 0.1, HY - 0.04, HZ - 0.004], 0.024, 0.009), 0.03]),
   [limb([0, HY + 0.012, HZ + 0.074], [0, HY - 0.026, HZ + 0.085], 0.012, 0.011), 0.022],
   [lump([-0.0135, HY - 0.043, HZ + 0.079], [0.02, 0.0155, 0.02]), 0.013],
   [lump([0.0135, HY - 0.043, HZ + 0.079], [0.02, 0.0155, 0.02]), 0.013],
@@ -188,17 +190,17 @@ function ear(side) {
 // from: where it grows, from the middle of the head.  way: direction.  bend: which way the tip curls.
 const LOCKS = [
   ...[-1, 1].flatMap((s) => [
-    { from: [s * 0.078, -0.012, -0.002], way: [s * 1, -0.22, -0.1], bend: [0, 0.006, -0.002], length: 0.062, width: 0.021 },
-    { from: [s * 0.076, -0.026, 0.002], way: [s * 1, -0.46, -0.08], bend: [s * 0.002, 0.014, -0.002], length: 0.078, width: 0.023 },
-    { from: [s * 0.062, -0.04, 0.004], way: [s * 0.95, -0.72, -0.06], bend: [s * 0.006, 0.014, 0], length: 0.07, width: 0.02 },
+    { from: [s * 0.078, 0.004, 0.004], way: [s * 0.82, -0.62, -0.16], bend: [s * 0.004, 0.03, -0.008], length: 0.064, width: 0.02 },
+    { from: [s * 0.074, -0.014, 0.006], way: [s * 0.78, -0.72, -0.14], bend: [s * 0.012, 0.043, -0.01], length: 0.084, width: 0.025 },
+    { from: [s * 0.056, -0.03, 0.008], way: [s * 0.74, -0.78, -0.12], bend: [s * 0.016, 0.038, -0.008], length: 0.076, width: 0.022 },
   ]),
-  { from: [0, 0.062, 0.012], way: [0.2, 1, 0.12], bend: [0.016, -0.002, 0.004], length: 0.056, width: 0.0125 },
-  { from: [-0.01, 0.062, 0.008], way: [-0.12, 1, 0.08], bend: [0.009, -0.002, 0.003], length: 0.044, width: 0.011 },
-  { from: [0.013, 0.06, 0.01], way: [0.55, 1, 0.08], bend: [0.012, -0.008, 0.002], length: 0.044, width: 0.011 },
+  { from: [-0.004, 0.066, 0.016], way: [-0.15, 1, 0.1], bend: [0.026, -0.006, 0.002], length: 0.047, width: 0.0125 },
+  { from: [-0.014, 0.064, 0.01], way: [-0.3, 1, 0.05], bend: [0.018, -0.004, 0.002], length: 0.038, width: 0.011 },
+  { from: [0.01, 0.064, 0.012], way: [0.2, 1, 0.05], bend: [0.022, -0.012, 0], length: 0.038, width: 0.011 },
 ]
 
 function lock({ from, way, bend, length, width }) {
-  const RINGS = 12, SIDES = 10, points = [], normals = [], combs = [], faces = []
+  const RINGS = 16, SIDES = 12, points = [], normals = [], combs = [], lengths = [], faces = [], middle = new THREE.Vector3(...HEAD)
   const start = new THREE.Vector3(...from).add(new THREE.Vector3(...HEAD)), dir = new THREE.Vector3(...way).normalize(), curl = new THREE.Vector3(...bend)
   const spine = (t) => start.clone().addScaledVector(dir, length * t).addScaledVector(curl, t * t)
   for (let i = 0; i <= RINGS; i++) {
@@ -208,7 +210,11 @@ function lock({ from, way, bend, length, width }) {
     for (let j = 0; j <= SIDES; j++) {
       const a = (j / SIDES) * PI * 2, c = Math.cos(a), d = sin(a)
       points.push(spine(t).addScaledVector(wide, c * r).addScaledVector(flat, d * r * 0.62).toArray())
-      normals.push(new THREE.Vector3().addScaledVector(wide, c * 0.55).addScaledVector(flat, d).addScaledVector(along, 0.15).normalize().toArray())
+      // Near the root, shade and fluff it like the head, so there is no visible join.
+      const root = 1 - smooth(0.35, 1, t), p = new THREE.Vector3(...points.at(-1))
+      normals.push(new THREE.Vector3().addScaledVector(wide, c * 0.55).addScaledVector(flat, d).addScaledVector(along, 0.15).normalize()
+        .lerp(p.sub(middle).normalize(), root * 0.8).normalize().toArray())
+      lengths.push(0.0022 + 0.0065 * root)
       combs.push(along.toArray())
     }
   }
@@ -216,7 +222,7 @@ function lock({ from, way, bend, length, width }) {
     const a = i * (SIDES + 1) + j, b = a + 1, c = a + SIDES + 1, d = c + 1
     faces.push(a, d, b, a, c, d)
   }
-  return { points, normals, combs, faces }
+  return { points, normals, combs, lengths, faces }
 }
 
 // ---------- Fur length and direction, and which bones move each point ----------
@@ -238,14 +244,14 @@ export function sculptCat(boneNames, eye) {
     faces.push(...e.faces.map((f) => f + start))
   }
 
-  const lockComb = []
+  const lockComb = [], lockFur = []
   for (const shape of LOCKS) {
     const l = lock(shape), start = points.length
     points.push(...l.points)
     normals.push(...l.normals)
     inner.push(...l.points.map(() => 0))
     earOf.push(...l.points.map(() => -1))
-    l.combs.forEach((c, i) => { lockComb[start + i] = c })
+    l.combs.forEach((c, i) => { lockComb[start + i] = c; lockFur[start + i] = l.lengths[i] })
     faces.push(...l.faces.map((f) => f + start))
   }
 
@@ -316,7 +322,7 @@ export function sculptCat(boneNames, eye) {
       length *= 0.1 + 0.9 * smooth(0.006, 0.026, hypot(hx, (hy + 0.04) * 0.9, (hz - 0.1) * 0.6))
     }
     length *= smooth(0.0, 0.014, y) * 0.8 + 0.2
-    if (lockComb[i]) length = 0.0016
+    if (lockComb[i]) length = lockFur[i]
     fur[i] = length
     region.set([head, leg, tail, inner[i]], i * 4)
   })
