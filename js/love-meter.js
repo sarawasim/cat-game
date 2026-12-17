@@ -9,6 +9,8 @@ const BURST_HEARTS = 46             // hearts that fly out from the cat
 const SHOWER_HEARTS = 90            // hearts that fall from the top
 const CHIME_VOLUME = 0.05           // soft notes as it fills; 0 is silent
 const COLORS = ['#ff5d7d', '#ff86a0', '#ffb3c4', '#ff7fae', '#ffd0da']
+const SHOW_AFTER = 3                // pets in a row before the bar appears
+const RESET_AFTER = 3               // seconds without petting before the bar empties
 
 // ---------- Drawing ----------
 
@@ -82,7 +84,7 @@ export function createLoveMeter({ cat, camera }) {
   const icon = bar.querySelector('svg'), fill = bar.querySelector('.fill'), g = sky.getContext('2d')
 
   const pictures = heartPictures()
-  let pets = 0, sincePet = 9, celebrating = 0, flying = []
+  let pets = 0, streak = 0, sincePet = 9, celebrating = 0, flying = []
   const random = (a, b) => a + Math.random() * (b - a)
 
   function heart(values) {
@@ -141,19 +143,21 @@ export function createLoveMeter({ cat, camera }) {
     pet() {
       if (celebrating > 0) return
       if (sincePet < SECONDS_PER_PET) return
+      streak = sincePet > HIDE_AFTER ? 1 : streak + 1
       sincePet = 0
       pets++
       const hint = document.getElementById('hint')
       bar.style.top = `${(hint && !hint.hidden ? hint.getBoundingClientRect().bottom : 20) + 16}px`
-      bar.classList.add('on')
+      if (streak >= SHOW_AFTER || pets >= PETS_TO_FILL) bar.classList.add('on')
       fill.style.width = `${(Math.min(1, pets / PETS_TO_FILL)) * 100}%`
       icon.classList.remove('beat')
       void icon.getBoundingClientRect()         // lets the beat play again
       icon.classList.add('beat')
-      if (pets >= PETS_TO_FILL) { pets = 0; celebrate() } else chime(Math.floor((pets / PETS_TO_FILL) * 10))
+      if (pets >= PETS_TO_FILL) { pets = 0; celebrate() } else if (streak >= SHOW_AFTER) chime(Math.floor((pets / PETS_TO_FILL) * 10))
     },
     update(dt) {
       sincePet += dt
+      if (pets && sincePet > RESET_AFTER) { pets = 0; fill.style.width = 0 }
       if (celebrating > 0) {
         celebrating -= dt
         if (celebrating <= 0) { bar.classList.remove('on', 'full'); setTimeout(() => { if (!pets) fill.style.width = 0 }, 300) }
