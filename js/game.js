@@ -4,7 +4,6 @@ import * as THREE from 'three'
 import { ACTIVITIES, BUTTON_ORDER } from './activities/index.js'
 import { SIZES } from './config.js'
 import { Hearts } from './hearts.js'
-import { meow } from './sound.js'
 
 const floor = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0)
 const raycaster = new THREE.Raycaster()
@@ -41,6 +40,7 @@ export class Game {
     const lift = (e) => {
       if (e.pointerId !== finger) return
       finger = null
+      this.cat.stroke(null)
       this.tool.onRelease?.()
     }
     window.addEventListener('pointerup', lift)
@@ -67,8 +67,10 @@ export class Game {
     // The laser may pass over the cat without petting it.
     const isLaser = this.tool.button.id === 'laser'
     if (!isLaser && raycaster.intersectObject(this.cat.touch).length) {
+      this.cat.stroke(raycaster.ray)
       for (const a of this.activities) a.onPet?.()
     } else if (spot) {
+      this.cat.stroke(null)
       this.tool.onTouch(spot, isDown)
     }
   }
@@ -81,7 +83,7 @@ export class Game {
     root.rotation.y = Math.atan2(this.camera.position.x - spot.x, this.camera.position.z - spot.z)
     this.cat.stop()
     root.visible = this.placed = true
-    meow()
+    this.cat.meow()
     this.onChange()
   }
 

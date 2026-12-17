@@ -1,122 +1,90 @@
-// Paints the fur: stripes, patches, pale muzzle and pink cheeks.
-// On these canvases the middle of the cat's front is at x = 256 and its back is at x = 768.
+// The colours of the fur: stripes, patches, pale chest and paws.
+// This part runs on the graphics chip, so it is written in GLSL.
 import * as THREE from 'three'
+import { HEAD } from './sculpt.js'
 
-const W = 1024, H = 512, FRONT = 256, BACK = 768
+const PATTERNS = { plain: 0, tabby: 1, tuxedo: 2, calico: 3, galaxy: 4 }
 
-function canvasTexture(draw) {
-  const c = document.createElement('canvas')
-  c.width = W
-  c.height = H
-  draw(c.getContext('2d'))
-  const t = new THREE.CanvasTexture(c)
-  t.colorSpace = THREE.SRGBColorSpace
-  t.anisotropy = 4
-  return t
-}
-
-function oval(g, color, x, y, rx, ry, angle = 0) {
-  g.fillStyle = color
-  g.beginPath()
-  g.ellipse(x, y, rx, ry, angle, 0, Math.PI * 2)
-  g.fill()
-}
-
-// A soft spot that works in every browser, including Safari.
-function glow(g, color, x, y, rx, ry, core = 0.78) {
-  g.save()
-  g.translate(x, y)
-  g.scale(rx, ry)
-  const fade = g.createRadialGradient(0, 0, 0, 0, 0, 1)
-  fade.addColorStop(0, color)
-  fade.addColorStop(core, color)
-  fade.addColorStop(1, color + '00')
-  g.fillStyle = fade
-  g.fillRect(-1, -1, 2, 2)
-  g.restore()
-}
-
-function stripe(g, color, points, width) {
-  g.strokeStyle = color
-  g.lineWidth = width
-  g.lineCap = 'round'
-  g.beginPath()
-  g.moveTo(points[0], points[1])
-  g.quadraticCurveTo(...points.slice(2))
-  g.stroke()
-}
-
-// Deep space: clouds of colour with a scatter of tiny stars.
-function galaxy(g, { fur, marks }) {
-  const sky = g.createLinearGradient(0, 0, 0, H)
-  sky.addColorStop(0, '#1f5c94')
-  sky.addColorStop(0.55, fur)
-  sky.addColorStop(1, '#4fb3c9')
-  g.fillStyle = sky
-  g.fillRect(0, 0, W, H)
-  let seed = 23
-  const roll = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 }
-  g.globalAlpha = 0.5
-  for (const [x, y, rx, ry, color] of [[90, 190, 130, 90, marks], [430, 150, 120, 80, '#5fe0d0'], [640, 250, 150, 100, marks], [850, 140, 150, 90, '#5fe0d0'], [BACK, 330, 170, 80, marks]]) {
-    glow(g, color, x, y, rx, ry, 0.1)
-  }
-  g.globalAlpha = 1
-  for (let i = 0; i < 130; i++) {
-    const x = roll() * W, y = 50 + roll() * 380, r = 1.6 + roll() * 2.6
-    oval(g, ['#ffffff', '#ffe9b0', '#c9e8ff'][i % 3], x, y, r, r)
-  }
-  g.fillStyle = '#fff6d8'
-  for (const [x, y, r] of [[80, 250, 17], [432, 215, 15], [560, 170, 20], [690, 300, 16], [800, 180, 22], [930, 260, 17], [980, 120, 14]]) {
-    g.beginPath()
-    g.moveTo(x, y - r)
-    for (const [px, py] of [[r, 0], [0, r], [-r, 0], [0, -r]]) g.quadraticCurveTo(x, y, x + px, y + py)
-    g.fill()
-  }
-}
-
-export const headCoat = ({ fur, light, marks, pattern }) => canvasTexture((g) => {
-  g.fillStyle = fur
-  g.fillRect(0, 0, W, H)
-
-  if (pattern === 'galaxy') galaxy(g, { fur, marks })
-  if (pattern === 'calico') {
-    oval(g, marks, FRONT + 105, 130, 92, 105, 0.3)
-    oval(g, '#5a4a4a', FRONT - 150, 95, 75, 80, -0.3)
-    oval(g, marks, BACK, 150, 120, 90)
-  }
-  if (pattern === 'tabby') {
-    stripe(g, marks, [FRONT, 92, FRONT, 120, FRONT, 152], 17)
-    for (const s of [-1, 1]) {
-      stripe(g, marks, [FRONT + s * 42, 98, FRONT + s * 36, 122, FRONT + s * 30, 143], 15)
-      stripe(g, marks, [FRONT + s * 205, 262, FRONT + s * 170, 262, FRONT + s * 148, 272], 14)
-      stripe(g, marks, [FRONT + s * 205, 304, FRONT + s * 172, 306, FRONT + s * 152, 318], 14)
-    }
-    for (const y of [120, 170, 220]) stripe(g, marks, [BACK - 110, y, BACK, y + 26, BACK + 110, y], 16)
-  }
-
-  // Pale muzzle, with a thin blaze up the nose for the tuxedo cat
-  glow(g, light, FRONT, 356, 92, 74)
-  if (pattern === 'tuxedo') glow(g, light, FRONT, 250, 22, 125)
-
-  // Rosy cheeks
-  for (const s of [-1, 1]) glow(g, '#ff9a8f', FRONT + s * 138, 338, 32, 22, 0.25)
+export const coatUniforms = () => ({
+  uFur: { value: new THREE.Color() },
+  uLight: { value: new THREE.Color() },
+  uMarks: { value: new THREE.Color() },
+  uPattern: { value: 0 },
+  uBlush: { value: 0 },
 })
 
-export const bodyCoat = ({ fur, light, marks, pattern }) => canvasTexture((g) => {
-  g.fillStyle = fur
-  g.fillRect(0, 0, W, H)
-  if (pattern === 'galaxy') galaxy(g, { fur, marks })
-  if (pattern === 'calico') {
-    oval(g, marks, BACK + 70, 130, 130, 110)
-    oval(g, '#5a4a4a', BACK - 190, 210, 95, 85)
+export function setCoat(uniforms, { fur, light, marks, pattern }) {
+  uniforms.uFur.value.set(fur)
+  uniforms.uLight.value.set(light)
+  uniforms.uMarks.value.set(marks)
+  uniforms.uPattern.value = PATTERNS[pattern] ?? 0
+}
+
+// p: where the hair grows.  region: how much it belongs to the head, legs, tail, inner ear.
+export const COAT_GLSL = /* glsl */`
+uniform vec3 uFur, uLight, uMarks;
+uniform int uPattern;
+uniform float uBlush;
+
+float hash(vec3 p) {
+  p = fract(p * vec3(0.1031, 0.1030, 0.0973));
+  p += dot(p, p.yxz + 33.33);
+  return fract((p.x + p.y) * p.z);
+}
+float cloud(vec3 p) {
+  vec3 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(hash(i), hash(i + vec3(1,0,0)), f.x), mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
+             mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x), mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y), f.z);
+}
+
+vec3 coatColor(vec3 p, vec4 region) {
+  vec3 q = p - vec3(${HEAD.map((v) => v.toFixed(4)).join(', ')});
+  float head = region.x, leg = region.y, tail = region.z;
+  float body = clamp(1.0 - head - leg - tail, 0.0, 1.0);
+  float n = cloud(p * 34.0), x = abs(p.x);
+  float ragged = (n - 0.5) * 0.012;                          // so that edges wander a little
+  vec3 color = uFur;
+
+  if (uPattern == 1) {
+    float m = body * smoothstep(0.1, 0.65, sin(p.z * 118.0 + (n - 0.5) * 5.0 + x * 26.0)) * smoothstep(0.085, 0.125, p.y);
+    m = max(m, body * smoothstep(0.013, 0.005, x + ragged * 0.4) * smoothstep(0.14, 0.16, p.y));
+    m = max(m, tail * smoothstep(0.1, 0.6, sin(p.z * 175.0 + n)));
+    m = max(m, leg * 0.75 * smoothstep(0.25, 0.8, sin(p.y * 215.0 + n * 3.0)) * smoothstep(0.035, 0.05, p.y));
+    float top = smoothstep(0.034, 0.056, q.y + ragged) * smoothstep(0.058, 0.04, x);
+    m = max(m, head * top * smoothstep(0.1, 0.7, cos(x * 262.0 + (n - 0.5) * 1.2)));
+    float cheek = smoothstep(0.076, 0.092, x + ragged) * smoothstep(-0.062, -0.04, q.y) * smoothstep(0.03, 0.01, q.y);
+    m = max(m, head * cheek * smoothstep(0.15, 0.7, sin(q.y * 235.0 + x * 60.0 + n * 1.5)));
+    m = max(m, head * smoothstep(-0.02, -0.05, q.z) * smoothstep(0.2, 0.7, sin(p.y * 170.0 + (n - 0.5) * 5.0)));
+    color = mix(color, uMarks, m * 0.9);
+  } else if (uPattern == 3) {
+    float a = cloud(p * 15.0 + 3.7), b = cloud(p * 13.0 + 21.3);
+    float high = smoothstep(0.07, 0.15, p.y);
+    color = mix(color, uMarks, smoothstep(0.50, 0.54, a * high));
+    color = mix(color, vec3(0.085, 0.06, 0.06), smoothstep(0.56, 0.60, b * high));
+    color = mix(color, uMarks, tail * smoothstep(-0.2, -0.22, p.z));
+  } else if (uPattern == 4) {
+    float a = cloud(p * 17.0 + 8.0), b = cloud(p * 21.0 + 40.0);
+    color = mix(uFur * 0.55, uFur, smoothstep(0.02, 0.3, p.y));
+    color = mix(color, uMarks, smoothstep(0.45, 0.85, a) * 0.75);
+    color = mix(color, vec3(0.12, 0.75, 0.68), smoothstep(0.5, 0.9, b) * 0.6);
+    vec3 g = p * 85.0, c = floor(g);                          // little round stars
+    float twinkle = smoothstep(0.3, 0.16, length(fract(g) - 0.5 - 0.2 * (vec3(hash(c + 5.0), hash(c + 9.0), hash(c + 17.0)) - 0.5)));
+    color = mix(color, vec3(1.0, 0.95, 0.78), twinkle * step(0.8, hash(c)));
   }
-  if (pattern === 'tabby') {
-    for (const s of [-1, 1]) for (const x of [150, 215, 280, 345]) {
-      stripe(g, marks, [FRONT + s * x, 90, FRONT + s * (x + 12), 170, FRONT + s * x, 235], 18)
-    }
-  }
-  // Pale chest and tummy
-  glow(g, light, FRONT, 270, 98, 180)
-  g.fillStyle = light
-  g.fillRect(0, 440, W, 72)
-})
+
+  // Pale muzzle, chin, chest, tummy, paws and tail tip
+  float pale = head * smoothstep(1.2, 0.8, length((q - vec3(0.0, -0.05, 0.078)) / vec3(0.046, 0.032, 0.05)) + ragged * 8.0);
+  pale = max(pale, (1.0 - head * 0.6) * (1.0 - leg) * smoothstep(1.15, 0.85, length((p - vec3(0.0, 0.135, 0.112)) / vec3(0.045, 0.058, 0.05)) + ragged * 8.0));
+  pale = max(pale, body * smoothstep(0.088, 0.07, p.y + ragged));
+  pale = max(pale, leg * smoothstep(0.042, 0.03, p.y + ragged));
+  if (uPattern != 3) pale = max(pale, tail * smoothstep(-0.272, -0.288, p.z + ragged));
+  if (uPattern == 2) pale = max(pale, head * smoothstep(0.012, 0.005, x + ragged * 0.3 + max(0.0, q.y) * 0.1) * smoothstep(0.075, 0.045, q.y));
+  color = mix(color, uLight, pale);
+
+  vec2 rosy = (vec2(x, q.y) - vec2(0.077, -0.037)) / vec2(0.021, 0.015);
+  color = mix(color, vec3(1.0, 0.33, 0.36), head * uBlush * 0.55 * smoothstep(1.3, 0.1, length(rosy)) * smoothstep(0.0, 0.03, q.z));
+
+  return mix(color, vec3(0.93, 0.47, 0.48), region.w * 0.85); // inner ear
+}
+`

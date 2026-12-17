@@ -45,7 +45,7 @@ function lashes(g, side) {
   g.restore()
 }
 
-function drawOpen(g, color, side) {
+function drawOpen(g, color, side, pupil = 1) {
   g.save()
   g.beginPath()
   g.ellipse(CX, CY, RX, RY, 0, 0, Math.PI * 2)
@@ -63,7 +63,7 @@ function drawOpen(g, color, side) {
   iris.addColorStop(1, shade(color, '#ffffff', 0.62))
   oval(g, iris, ix, CY, rx - 9, ry - 9)
 
-  oval(g, shade(color, '#120a18', 0.9), ix, CY - 10, 52, 72)
+  oval(g, shade(color, '#120a18', 0.9), ix, CY - 10 * pupil, 52 * pupil, 72 * pupil)
 
   // Soft light gathered at the bottom
   g.globalAlpha = 0.55
@@ -130,19 +130,20 @@ export function buildEyes(surface) {
     return {
       side,
       open: layer(),
+      wide: layer(),                               // excited, with big pupils
       closed: layer((g) => drawCurve(g, 74)),      // blinking
       happy: layer((g) => drawCurve(g, -150)),     // smiling
     }
   })
 
   return {
-    meshes: eyes.flatMap((e) => [e.open, e.closed, e.happy]),
-    show(which) { for (const e of eyes) for (const k of ['open', 'closed', 'happy']) e[k].visible = k === which },
+    meshes: eyes.flatMap((e) => [e.open, e.wide, e.closed, e.happy]),
+    show(which) { for (const e of eyes) for (const k of ['open', 'wide', 'closed', 'happy']) e[k].visible = k === which },
     paint(color) {
-      for (const { side, open } of eyes) {
-        open.material.map?.dispose()
-        open.material.map = texture((g) => drawOpen(g, color, side))
-        open.material.needsUpdate = true
+      for (const { side, open, wide } of eyes) for (const [eye, pupil] of [[open, 1], [wide, 1.42]]) {
+        eye.material.map?.dispose()
+        eye.material.map = texture((g) => drawOpen(g, color, side, pupil))
+        eye.material.needsUpdate = true
       }
     },
   }

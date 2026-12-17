@@ -1,6 +1,7 @@
 // The cat as the rest of the game sees it: it can be painted, walked around and posed.
 import { buildCat } from './model.js'
 import { createAnimator } from './animation.js'
+import { meow } from '../sound.js'
 
 const MAX_TURN = 5.5    // radians per second
 const ease = (rate, dt) => 1 - Math.exp(-rate * dt)
@@ -14,6 +15,10 @@ export class Cat {
     this.paint = model.paint
     this.wearStar = model.wearStar
     this.animator = createAnimator(model)
+    this.fur = model.fur
+    this.body = model.body
+    this.height = model.body.position.y
+    this.stroked = false
     this.size = 1
     this.velocity = { x: 0, z: 0 }      // how it is moving now, for a size 1 cat
     this.turning = 0                    // how fast it is turning now
@@ -27,8 +32,23 @@ export class Cat {
     this.root.scale.setScalar(size)
   }
 
+  meow() {
+    meow()
+    this.animator.speak()
+  }
+
   stop() {
     this.velocity.x = this.velocity.z = this.turning = 0
+  }
+
+  // Flattens the fur along a line from the screen, where a finger is. Call with nothing to let go.
+  stroke(ray) {
+    this.stroked = !!ray
+    if (!ray) return
+    this.root.updateMatrixWorld()
+    const from = this.root.worldToLocal(ray.origin.clone())
+    const to = this.root.worldToLocal(ray.origin.clone().add(ray.direction))
+    this.fur.touch(from, to.sub(from).normalize())
   }
 
   // Turns gradually. Returns how far it still has to turn, in radians.
@@ -74,5 +94,15 @@ export class Cat {
     root.position.x += velocity.x * size * dt
     root.position.z += velocity.z * size * dt
     this.animator(pose, dt, { pace: Math.hypot(velocity.x, velocity.z), turning })
+
+    // Tell the fur how the cat is moving, seen from the cat's own point of view.
+    const sin = Math.sin(root.rotation.y), cos = Math.cos(root.rotation.y)
+    const rising = dt > 0 ? (this.body.position.y - this.height) / dt : 0
+    this.height = this.body.position.y
+    this.fur.move(dt, {
+      speed: { x: velocity.x * cos - velocity.z * sin, y: rising, z: velocity.x * sin + velocity.z * cos },
+      turning,
+      touched: this.stroked,
+    })
   }
 }

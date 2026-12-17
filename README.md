@@ -16,11 +16,14 @@ A small AR cat game for the browser. There is nothing to build or install.
 | `js/main.js` | Connects everything |
 | `js/game.js` | Rules: touch, placing the cat, choosing what it does |
 | `js/activities/` | One file for each thing the cat can do |
-| `js/cat/model.js` | The cat's shape |
-| `js/cat/coat.js` | Stripes, patches and cheeks |
+| `js/cat/sculpt.js` | The cat's shape, and where its fur is long or short |
+| `js/cat/fur.js` | Fluffiness and fur softness |
+| `js/cat/coat.js` | Stripes and patches |
+| `js/cat/model.js` | Puts it together: bones, fur, nose, whiskers, collar, star |
 | `js/cat/eyes.js` | Eye size, position and sparkle |
+| `js/cat/mouth.js` | Mouth, fangs and tongue |
 | `js/cat/star.js` | The star clip and collar charm |
-| `js/cat/animation.js` | How it moves |
+| `js/cat/animation.js` | How it moves, and its expressions (`showFeelings`) |
 | `js/modes/room.js` | Playing without the camera: view and lighting |
 | `js/modes/scenery.js` | The cozy room: window, rain, lamp, books, plants |
 | `js/modes/ar.js` | Playing in your room |

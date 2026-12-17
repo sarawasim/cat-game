@@ -1,7 +1,6 @@
 import * as THREE from 'three'
 import { EATING_SECONDS, WALK_SPEED } from '../config.js'
 import { ball, blobShadow, group, matte, mesh } from '../shapes.js'
-import { meow } from '../sound.js'
 
 function makeBowl() {
   const kibble = matte('#8a5633')
@@ -41,7 +40,7 @@ export function food({ scene, cat, hearts }) {
       if (timeLeft > 0) return 'eat'
       clear()
       hearts.add(cat)
-      meow()
+      cat.meow()
       return null
     },
   }

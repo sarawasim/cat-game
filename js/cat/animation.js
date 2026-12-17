@@ -1,6 +1,8 @@
 // Moves the kitten. Give it a pose each frame and it blends smoothly into it.
 // Nothing here may jump: values either ease towards a goal or are added up frame by frame.
 import { SIT_AFTER_SECONDS } from '../config.js'
+import { JAW_DROP } from './mouth.js'
+import { JOINTS } from './sculpt.js'
 
 const { sin, abs, exp, min, random, PI } = Math
 const mix = (a, b, t) => a + (b - a) * t
@@ -13,9 +15,10 @@ export function createAnimator(cat) {
   let time = 0, stride = 0, tailSwing = 0, still = 0
   let blink = 2, twitch = 3, tiltTimer = 3, tiltGoal = 0
   let crouching = 0, hopping = -1             // seconds into each; -1 means not hopping
-  const now = { sit: 0, pitch: 0, tilt: 0, lean: 0, crouch: 0, gait: 0, tailSpeed: 2.2, fold: 0 }
+  const now = { sit: 0, pitch: 0, tilt: 0, lean: 0, crouch: 0, gait: 0, tailSpeed: 2.2, fold: 0, smile: 0.3, open: 0, blush: 0 }
+  let joy = 0, speaking = 0, yawning = -1, yawnTimer = 9, chew = 0, before = 'idle'
 
-  return function animate(pose, dt, { pace, turning }) {
+  function animate(pose, dt, { pace, turning }) {
     time += dt
     const follow = (key, goal, rate) => { now[key] = mix(now[key], goal, 1 - exp(-rate * dt)) }
 
@@ -47,19 +50,20 @@ export function createAnimator(cat) {
     cat.body.scale.set(1 / Math.sqrt(stretch), stretch, 1 / Math.sqrt(stretch))
 
     follow('lean', pose === 'eat' ? 0.34 : 0, 6)
-    cat.torso.rotation.x = -0.62 * sit + now.lean
-    cat.torso.position.y = 0.085 - 0.017 * sit
+    cat.torso.rotation.x = -0.6 * sit + now.lean
+    cat.torso.position.y = JOINTS.torso[1] - 0.04 * sit
 
     // Legs: front ones stay straight when sitting, back ones fold forwards.
     cat.legs.forEach((leg, i) => {
       const front = i < 2, side = i % 2 ? 1 : -1
       const step = sin(stride + (i === 0 || i === 3 ? 0 : PI)) * 0.58 * gait
       leg.rotation.x = front ? step - hop * 0.5 : mix(step + hop * 0.5, -1.15, sit)
-      leg.rotation.y = front ? 0 : side * 0.35 * sit
-      leg.position.z = front ? mix(0.052, 0.04, sit) : mix(-0.052, -0.035, sit)
-      leg.position.y = mix(0.075, front ? 0.082 : 0.036, sit)
-      leg.position.x = side * mix(0.042, front ? 0.03 : 0.058, sit)
-      leg.scale.y = front ? mix(1, 1.09, sit) : 1
+      const [x, y, z] = JOINTS.legs[front ? 0 : 1]
+      leg.rotation.y = front ? 0 : side * 0.3 * sit
+      leg.position.x = side * mix(x, front ? 0.029 : 0.05, sit)
+      leg.position.y = mix(y, front ? 0.116 : 0.058, sit)
+      leg.position.z = mix(z, front ? 0.05 : -0.062, sit)
+      leg.scale.y = front ? mix(1, 1.16, sit) : 1
     })
 
     // Head: curious tilts when idle, nodding while eating, snuggling when petted
@@ -92,13 +96,53 @@ export function createAnimator(cat) {
     follow('fold', pose === 'petted' ? 0.16 : 0, 8)
     cat.ears.forEach((ear, i) => {
       const flick = twitch < 0 && i === 0 ? hump((-twitch / 0.4) * 2) * 0.16 : 0
-      ear.rotation.z = -(i ? 1 : -1) * (0.36 + now.fold + flick)
+      ear.rotation.z = -(i ? 1 : -1) * (now.fold + flick)
     })
 
-    // Eyes blink, and turn into happy arcs when petted or eating.
+    showFeelings(pose, dt, follow, hop)
+  }
+
+  // ---------- Face ----------
+  function showFeelings(pose, dt, follow, hop) {
+    // Joy lasts a moment: after a hop, and after a good meal.
+    if (hop > 0.1) joy = 0.5
+    if (before === 'eat' && pose !== 'eat') joy = 1.1
+    before = pose
+    joy -= dt
+    speaking -= dt
+
+    // Yawns when it has been sitting around for a while
+    if (pose !== 'idle' || now.sit < 0.9) { yawning = -1; yawnTimer = 8 + random() * 8 }
+    yawnTimer -= dt
+    if (yawnTimer < 0 && yawning < 0) { yawning = 0; yawnTimer = 14 + random() * 14 }
+    if (yawning >= 0) yawning += dt
+    if (yawning > 1.7) yawning = -1
+    const yawn = yawning >= 0 ? hump(yawning / 1.7) : 0
+
+    chew += dt * 10                                        // in time with the nodding head
+    let smile = 0.3, open = 0, blush = 0, eyes = 'open'
+    if (pose === 'walk') smile = 0.5
+    if (pose === 'run') { smile = 0.1; open = 0.8; eyes = 'wide' }
+    if (pose === 'pounce') { smile = 0.4; eyes = 'wide' }  // concentrating on the toy
+    if (pose === 'petted') { smile = 1; blush = 1; eyes = 'happy' }   // a closed, contented smile
+    if (pose === 'eat') { smile = 0.1; blush = 0.6; eyes = 'closed'; open = 0.41 + 0.41 * sin(chew) }
+    if (joy > 0) { smile = 0.1; open = 0.72; blush = 0.7; eyes = 'closed' }   // like the yawn, but smaller
+    if (speaking > 0) { smile = 0.1; open = 0.8 }
+    if (yawn > 0.02) { smile = 0.1; open = yawn * 1.15; if (yawn > 0.3) eyes = 'closed' }
+
+    follow('smile', smile, 10)
+    follow('open', open, pose === 'eat' ? 30 : 17)
+    follow('blush', blush, 3)
+    cat.setMouth(now.smile, now.open)
+    cat.jaw.position.y = -JAW_DROP * now.open
+    cat.fur.blush(now.blush)
+
     blink -= dt
     if (blink < -0.13) blink = 2 + random() * 3
-    const happy = pose === 'petted' || pose === 'eat'
-    cat.eyes.show(happy ? 'happy' : blink < 0 ? 'closed' : 'open')
+    cat.eyes.show(blink < 0 && eyes !== 'happy' ? 'closed' : eyes)
   }
+
+  animate.speak = () => { speaking = 0.34 }                // opens its mouth for a meow
+  animate.yawn = () => { yawning = 0 }
+  return animate
 }
