@@ -10,7 +10,7 @@ export const JOINTS = {
   torso: [0, 0.112, -0.06],
   head: [0, 0.186, 0.078],                  // the neck
   skull: [0, 0.062, 0.012],                 // middle of the head, from the neck
-  ear: [0.062, 0.062, -0.012],              // from the middle of the head
+  ear: [0.072, 0.058, -0.012],              // from the middle of the head
   legs: [[0.035, 0.1, 0.066], [0.042, 0.1, -0.066]],
   tail: [0, 0.13, -0.115],
   tailLinks: 22, tailStep: 0.0095,
@@ -39,9 +39,9 @@ const melt = (a, b, k) => {
 
 const [, HY, HZ] = HEAD
 const headParts = [
-  [lump([0, HY + 0.004, HZ - 0.004], [0.1, 0.083, 0.087]), 0],
-  [lump([-0.05, HY - 0.03, HZ + 0.018], [0.05, 0.042, 0.054]), 0.03],
-  [lump([0.05, HY - 0.03, HZ + 0.018], [0.05, 0.042, 0.054]), 0.03],
+  [lump([0, HY + 0.002, HZ - 0.004], [0.116, 0.086, 0.09]), 0],
+  [lump([-0.062, HY - 0.03, HZ + 0.01], [0.054, 0.044, 0.056]), 0.03],
+  [lump([0.062, HY - 0.03, HZ + 0.01], [0.054, 0.044, 0.056]), 0.03],
   [limb([0, HY + 0.012, HZ + 0.074], [0, HY - 0.026, HZ + 0.085], 0.012, 0.011), 0.022],
   [lump([-0.0135, HY - 0.043, HZ + 0.079], [0.02, 0.0155, 0.02]), 0.013],
   [lump([0.0135, HY - 0.043, HZ + 0.079], [0.02, 0.0155, 0.02]), 0.013],
@@ -66,24 +66,24 @@ export function faceDepth(x, y) {
 }
 
 const clay = [
-  { bone: 'torso', k: 0, d: lump([0, 0.128, 0.052], [0.055, 0.062, 0.062]) },
-  { bone: 'torso', k: 0.04, d: lump([0, 0.12, -0.005], [0.058, 0.057, 0.086]) },
-  { bone: 'torso', k: 0.04, d: lump([0, 0.124, -0.062], [0.055, 0.059, 0.06]) },
+  { bone: 'torso', k: 0, d: lump([0, 0.124, 0.046], [0.054, 0.06, 0.058]) },
+  { bone: 'torso', k: 0.04, d: lump([0, 0.114, -0.008], [0.066, 0.061, 0.078]) },
+  { bone: 'torso', k: 0.04, d: lump([0, 0.114, -0.054], [0.069, 0.065, 0.062]) },
   { bone: 'torso', k: 0.035, d: limb([0, 0.15, 0.06], [0, 0.192, 0.076], 0.044, 0.04) },
   { bone: 'head', k: 0.03, d: headClay },
 ]
 for (const [i, side] of [-1, 1].entries()) {
   const f = side * JOINTS.legs[0][0], b = side * JOINTS.legs[1][0]
   clay.push(
-    { bone: `leg${i}`, k: 0.022, d: limb([f, 0.105, 0.062], [f, 0.022, 0.066], 0.0215, 0.0145) },
-    { bone: `leg${i}`, k: 0.01, d: lump([f, 0.0135, 0.076], [0.019, 0.0125, 0.026]) },
-    { bone: `leg${i + 2}`, k: 0.024, d: lump([b, 0.092, -0.06], [0.025, 0.043, 0.039]) },
+    { bone: `leg${i}`, k: 0.022, d: limb([f, 0.105, 0.062], [f, 0.022, 0.066], 0.0235, 0.0185) },
+    { bone: `leg${i}`, k: 0.01, d: lump([f, 0.0145, 0.076], [0.0225, 0.0145, 0.027]) },
+    { bone: `leg${i + 2}`, k: 0.024, d: lump([b, 0.09, -0.06], [0.031, 0.045, 0.043]) },
     { bone: `leg${i + 2}`, k: 0.016, d: limb([b, 0.068, -0.062], [b, 0.04, -0.084], 0.02, 0.0135) },
     { bone: `leg${i + 2}`, k: 0.012, d: limb([b, 0.04, -0.084], [b, 0.015, -0.07], 0.0135, 0.013) },
-    { bone: `leg${i + 2}`, k: 0.01, d: lump([b, 0.0135, -0.056], [0.019, 0.0125, 0.029]) })
+    { bone: `leg${i + 2}`, k: 0.01, d: lump([b, 0.0145, -0.056], [0.0225, 0.0145, 0.03]) })
 }
 const TAIL_END = JOINTS.tail[2] - JOINTS.tailLinks * JOINTS.tailStep
-clay.push({ bone: 'tail', k: 0.018, d: limb([0, JOINTS.tail[1], JOINTS.tail[2] + 0.01], [0, JOINTS.tail[1], TAIL_END], 0.0135, 0.0085) })
+clay.push({ bone: 'tail', k: 0.018, d: limb([0, JOINTS.tail[1], JOINTS.tail[2] + 0.01], [0, JOINTS.tail[1], TAIL_END], 0.0135, 0.021) })
 
 function field(x, y, z) {
   let d = 1
@@ -100,7 +100,7 @@ function slope(x, y, z, e = 0.0012) {
 // ---------- Turning clay into triangles (surface nets) ----------
 
 function skin() {
-  const low = [-0.13, -0.006, TAIL_END - 0.02], high = [0.13, 0.352, 0.212]
+  const low = [-0.15, -0.006, TAIL_END - 0.03], high = [0.15, 0.375, 0.212]
   const [nx, ny, nz] = low.map((l, i) => Math.ceil((high[i] - l) / CELL) + 1)
   const at = (i, j, k) => i + nx * (j + ny * k)
   const values = new Float32Array(nx * ny * nz).fill(1)
@@ -160,10 +160,10 @@ function ear(side) {
     return v
   }
   const shape = (u, v, front) => {
-    const wide = 0.05 * (1 - v) ** 0.66 * (1 + 0.1 * sin(v * PI))
+    const wide = 0.06 * (1 - v) ** 0.66 * (1 + 0.1 * sin(v * PI))
     const cup = (1 - u * u) * (0.024 * (1 - v) + 0.004)
     const rim = sqrt(max(0, 1 - u ** 6)) * sqrt(max(0, 1 - v ** 8))
-    return new THREE.Vector3(u * wide, -0.022 + v * 0.09, -cup - (front ? 0 : 0.0045 * rim) - v * v * 0.008)
+    return new THREE.Vector3(u * wide, -0.022 + v * 0.117, -cup - (front ? 0 : 0.0045 * rim) - v * v * 0.008)
   }
   for (const front of [true, false]) {
     const start = points.length
@@ -182,6 +182,41 @@ function ear(side) {
     }
   }
   return { points, normals, inner, faces }
+}
+
+// ---------- Locks of hair: pointed, slightly curved wisps on the cheeks and on top ----------
+// from: where it grows, from the middle of the head.  way: direction.  bend: which way the tip curls.
+const LOCKS = [
+  ...[-1, 1].flatMap((s) => [
+    { from: [s * 0.078, -0.012, -0.002], way: [s * 1, -0.22, -0.1], bend: [0, 0.006, -0.002], length: 0.062, width: 0.021 },
+    { from: [s * 0.076, -0.026, 0.002], way: [s * 1, -0.46, -0.08], bend: [s * 0.002, 0.014, -0.002], length: 0.078, width: 0.023 },
+    { from: [s * 0.062, -0.04, 0.004], way: [s * 0.95, -0.72, -0.06], bend: [s * 0.006, 0.014, 0], length: 0.07, width: 0.02 },
+  ]),
+  { from: [0, 0.062, 0.012], way: [0.2, 1, 0.12], bend: [0.016, -0.002, 0.004], length: 0.056, width: 0.0125 },
+  { from: [-0.01, 0.062, 0.008], way: [-0.12, 1, 0.08], bend: [0.009, -0.002, 0.003], length: 0.044, width: 0.011 },
+  { from: [0.013, 0.06, 0.01], way: [0.55, 1, 0.08], bend: [0.012, -0.008, 0.002], length: 0.044, width: 0.011 },
+]
+
+function lock({ from, way, bend, length, width }) {
+  const RINGS = 12, SIDES = 10, points = [], normals = [], combs = [], faces = []
+  const start = new THREE.Vector3(...from).add(new THREE.Vector3(...HEAD)), dir = new THREE.Vector3(...way).normalize(), curl = new THREE.Vector3(...bend)
+  const spine = (t) => start.clone().addScaledVector(dir, length * t).addScaledVector(curl, t * t)
+  for (let i = 0; i <= RINGS; i++) {
+    const t = i / RINGS, along = spine(t + 0.01).sub(spine(t - 0.01)).normalize()
+    const flat = new THREE.Vector3(0, 0, 1).addScaledVector(along, -along.z).normalize(), wide = new THREE.Vector3().crossVectors(along, flat)
+    const r = width * (1 - t) ** 0.95 * (1 + 0.45 * sin(PI * t)) + 0.0001
+    for (let j = 0; j <= SIDES; j++) {
+      const a = (j / SIDES) * PI * 2, c = Math.cos(a), d = sin(a)
+      points.push(spine(t).addScaledVector(wide, c * r).addScaledVector(flat, d * r * 0.62).toArray())
+      normals.push(new THREE.Vector3().addScaledVector(wide, c * 0.55).addScaledVector(flat, d).addScaledVector(along, 0.15).normalize().toArray())
+      combs.push(along.toArray())
+    }
+  }
+  for (let i = 0; i < RINGS; i++) for (let j = 0; j < SIDES; j++) {
+    const a = i * (SIDES + 1) + j, b = a + 1, c = a + SIDES + 1, d = c + 1
+    faces.push(a, d, b, a, c, d)
+  }
+  return { points, normals, combs, faces }
 }
 
 // ---------- Fur length and direction, and which bones move each point ----------
@@ -203,6 +238,17 @@ export function sculptCat(boneNames, eye) {
     faces.push(...e.faces.map((f) => f + start))
   }
 
+  const lockComb = []
+  for (const shape of LOCKS) {
+    const l = lock(shape), start = points.length
+    points.push(...l.points)
+    normals.push(...l.normals)
+    inner.push(...l.points.map(() => 0))
+    earOf.push(...l.points.map(() => -1))
+    l.combs.forEach((c, i) => { lockComb[start + i] = c })
+    faces.push(...l.faces.map((f) => f + start))
+  }
+
   const N = points.length
   const skinIndex = new Uint16Array(N * 4), skinWeight = new Float32Array(N * 4)
   const comb = new Float32Array(N * 3), fur = new Float32Array(N), region = new Float32Array(N * 4)
@@ -210,7 +256,8 @@ export function sculptCat(boneNames, eye) {
   points.forEach(([x, y, z], i) => {
     const n = normals[i], pull = {}
     const hx = x - HEAD[0], hy = y - HEAD[1], hz = z - HEAD[2]
-    if (earOf[i] >= 0) {
+    if (lockComb[i]) pull.head = 1
+    else if (earOf[i] >= 0) {
       const up = smooth(0.045, 0.075, hy)
       pull[`ear${earOf[i]}`] = up
       pull.head = 1 - up
@@ -220,7 +267,7 @@ export function sculptCat(boneNames, eye) {
         pull[part.bone] = max(pull[part.bone] || 0, w)
       }
     }
-    const jaw = earOf[i] >= 0 ? 0 : smooth(-0.044, -0.056, hy) * smooth(0.03, 0.065, hz) * smooth(0.06, 0.03, abs(hx))
+    const jaw = earOf[i] >= 0 || lockComb[i] ? 0 : smooth(-0.044, -0.056, hy) * smooth(0.03, 0.065, hz) * smooth(0.06, 0.03, abs(hx))
     if (jaw > 0) {
       pull.jaw = (pull.head || 0) * jaw
       pull.head -= pull.jaw
@@ -245,6 +292,7 @@ export function sculptCat(boneNames, eye) {
     const body = 1 - head - tail - leg
     let c = [0, 1, 2].map((a) => (head * fromNose[a]) / l + body * [0, -0.45, -0.9][a] + leg * [0, -1, -0.1][a] + tail * [0, 0, -1][a])
     if (earOf[i] >= 0) c = [0, 1, -0.1]
+    if (lockComb[i]) c = lockComb[i]
     const along = c[0] * n[0] + c[1] * n[1] + c[2] * n[2]
     c = c.map((v, a) => v - along * n[a])
     const cl = hypot(...c) || 1
@@ -253,11 +301,11 @@ export function sculptCat(boneNames, eye) {
     // Length: velvety face and paws, fluffy cheeks, chest and tail
     const face = smooth(0.02, 0.075, hz)
     const cheeks = smooth(0.055, 0.1, abs(hx)) * smooth(0.02, -0.03, hy)
-    const headFur = (0.006 + cheeks * 0.013) * (1 - face * 0.6)
+    const headFur = (0.006 + cheeks * 0.005) * (1 - face * 0.6)
     const chest = smooth(0.05, 0.11, z) * smooth(0.05, 0.1, y)
     const bodyFur = 0.0085 + chest * 0.0125
     const legFur = 0.003 + 0.004 * smooth(0.025, 0.085, y)
-    const tailFur = 0.018 * (0.55 + 0.45 * sin(min(1, max(0, (JOINTS.tail[2] - z) / 0.2)) * PI * 0.8))
+    const tailFur = 0.011 * (0.55 + 0.45 * sin(min(1, max(0, (JOINTS.tail[2] - z) / 0.2)) * PI * 0.8))
     let length = head * headFur + body * bodyFur + leg * legFur + tail * tailFur
     if (earOf[i] >= 0) length = inner[i] > 0.1 ? 0.0012 + 0.011 * smooth(0.085, 0.055, hy) : 0.0028
 
@@ -268,6 +316,7 @@ export function sculptCat(boneNames, eye) {
       length *= 0.1 + 0.9 * smooth(0.006, 0.026, hypot(hx, (hy + 0.04) * 0.9, (hz - 0.1) * 0.6))
     }
     length *= smooth(0.0, 0.014, y) * 0.8 + 0.2
+    if (lockComb[i]) length = 0.0016
     fur[i] = length
     region.set([head, leg, tail, inner[i]], i * 4)
   })

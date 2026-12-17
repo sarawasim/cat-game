@@ -69,6 +69,12 @@ export function buildCat() {
   root.add(skin)
   root.updateMatrixWorld(true)
   skin.bind(new THREE.Skeleton(Object.values(bones)))
+  if (fur.outline) {
+    const edge = new THREE.SkinnedMesh(geometry, fur.outline)
+    edge.frustumCulled = false
+    root.add(edge)
+    edge.bind(skin.skeleton, skin.bindMatrix)
+  }
 
   // ----- Face -----
   const eyes = buildEyes(faceDepth)

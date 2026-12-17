@@ -3,13 +3,27 @@
 import * as THREE from 'three'
 import { COAT_GLSL, coatUniforms, setCoat } from './coat.js'
 
-// ---------- Easy things to change ----------
+// ---------- Pick a style: 'soft' or 'cartoon' ----------
+const STYLE = 'soft'
+
+const STYLES = {
+  soft: {
+    outline: 0,         // thickness of the dark outline, in metres; 0 is no outline
+    length: 1,          // how long the fluff is: 0.5 is sleek, 1.4 is extra fluffy
+    brushed: 0.16,      // how much you can see the fur's direction; 0 is perfectly smooth
+    glow: 0.5,          // soft light around the edge
+    flat: 0,            // 0 is soft shading, 1 is flat cartoon colour
+  },
+  cartoon: { outline: 0.0026, length: 0.55, brushed: 0.05, glow: 0.12, flat: 0.75 },
+}
+
+// Adding ?style=cartoon or ?style=soft to the web address tries a style without changing the code.
+const asked = new URLSearchParams(location.search).get('style')
+
 export const FUR = {
-  length: 1,            // 0.5 is sleek, 1.4 is extra fluffy
+  ...(STYLES[asked] || STYLES[STYLE]),
   layers: 14,           // fewer is faster on phones, more is softer
   tufts: 0.0036,        // size of the little tufts along the edge, in metres
-  brushed: 0.16,        // how much you can see the fur's direction; 0 is perfectly smooth
-  glow: 0.5,            // soft light around the edge
   movement: 1,          // how much the fluff sways and bounces; 0 is still
 }
 
@@ -22,7 +36,7 @@ export function growFur(geometry) {
   const uniforms = {
     ...coatUniforms(),
     uLength: { value: FUR.length }, uTufts: { value: 1 / FUR.tufts },
-    uBrushed: { value: FUR.brushed }, uGlow: { value: FUR.glow },
+    uBrushed: { value: FUR.brushed }, uGlow: { value: FUR.glow }, uFlat: { value: FUR.flat },
     uTime: { value: 0 }, uSway: { value: FUR.movement },
     uDrift: { value: new THREE.Vector3() }, uSpin: { value: 0 },
     uPress: { value: 0 }, uFinger: { value: new THREE.Vector3(0, 9, 0) }, uFingerWay: { value: new THREE.Vector3(0, 0, -1) },
@@ -63,7 +77,7 @@ export function growFur(geometry) {
         transformed -= normalize(objectNormal) * fluff * (layer - 0.25 * tip) * 0.85 * press;`)
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
-        uniform float uTufts, uBrushed, uGlow;
+        uniform float uTufts, uBrushed, uGlow, uFlat;
         varying float vLayer, vPress;
         varying vec3 vRoot, vComb;
         varying vec4 vRegion;
@@ -83,9 +97,27 @@ export function growFur(geometry) {
         diffuseColor.rgb *= 1.0 + 0.16 * vPress;              // brushed fur catches the light`)
       .replace('#include <opaque_fragment>', `
         float rim = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 2.6);
+        if (uFlat > 0.0) {                                    // two tones: lit and shaded
+          float lit = step(0.78 * dot(diffuseColor.rgb, vec3(0.33)), dot(outgoingLight, vec3(0.33)));
+          outgoingLight = mix(outgoingLight, diffuseColor.rgb * mix(0.8, 1.08, lit), uFlat);
+        }
         outgoingLight += (diffuseColor.rgb * 0.75 + vec3(0.05, 0.04, 0.035)) * rim * uGlow;
         #include <opaque_fragment>`)
   }
+  // The outline is the same cat in one dark colour, slightly bigger and turned inside out,
+  // so that only its edge shows.
+  const outline = FUR.outline && new THREE.MeshBasicMaterial({ color: '#3a2329', side: THREE.BackSide })
+  if (outline) outline.onBeforeCompile = (shader) => {
+    shader.uniforms.uLength = uniforms.uLength
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', `#include <common>
+        attribute float furLength;
+        attribute vec3 comb;
+        uniform float uLength;`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        transformed += normal * (furLength * uLength * 0.62 + ${FUR.outline.toFixed(5)}) + comb * furLength * uLength * 0.55;`)
+  }
+
   // Each part of the movement is a small spring, so it lags behind, overshoots and settles.
   const spring = (stiffness, damping) => {
     let value = 0, speed = 0
@@ -110,7 +142,7 @@ export function growFur(geometry) {
   }
 
   return {
-    material, move,
+    material, outline, move,
     blush: (amount) => { uniforms.uBlush.value = amount },
     paint: (look) => setCoat(uniforms, look),
     // Where a finger is touching, as a line in the cat's own space
