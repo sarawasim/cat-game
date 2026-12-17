@@ -128,5 +128,21 @@ export function buildMouth(faceDepth, ink) {
     }
   }
   set(0, 0)
-  return { mouth, set }
+  // A tongue that pokes out: 1 for a cheeky little tongue, more to lap up milk.
+  const tongue = new THREE.Mesh(new THREE.SphereGeometry(0.5, 24, 16), matte('#f58a98'))
+  tongue.rotation.x = 0.35
+  mouth.add(tongue)
+  const TOP = -0.0458, LENGTH = 0.0175
+
+  // `width` squeezes the mouth, for a little round "oh!"
+  function shape(width, tongueOut) {
+    mouth.scale.x = width
+    tongue.visible = tongueOut > 0.04
+    const length = LENGTH * tongueOut, y = TOP - length / 2
+    tongue.scale.set(0.0135 * Math.min(1, 0.6 + tongueOut * 0.4), length, 0.0065)
+    tongue.position.set(0, y, depth(0, y, 0) + 0.0008 + 0.002 * Math.max(0, tongueOut - 1))
+  }
+  shape(1, 0)
+
+  return { mouth, set, shape }
 }

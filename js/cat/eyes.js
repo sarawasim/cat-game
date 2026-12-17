@@ -45,7 +45,7 @@ function lashes(g, side) {
   g.restore()
 }
 
-function drawOpen(g, color, side, pupil = 1) {
+function drawOpen(g, color, side, { pupil = 1, symbol, shine = 1 } = {}) {
   g.save()
   g.beginPath()
   g.ellipse(CX, CY, RX, RY, 0, 0, Math.PI * 2)
@@ -63,7 +63,8 @@ function drawOpen(g, color, side, pupil = 1) {
   iris.addColorStop(1, shade(color, '#ffffff', 0.62))
   oval(g, iris, ix, CY, rx - 9, ry - 9)
 
-  oval(g, shade(color, '#120a18', 0.9), ix, CY - 10 * pupil, 52 * pupil, 72 * pupil)
+  if (symbol) symbol(g, ix, CY + 4)
+  else oval(g, shade(color, '#120a18', 0.9), ix, CY - 10 * pupil, 52 * pupil, 72 * pupil)
 
   // Soft light gathered at the bottom
   g.globalAlpha = 0.55
@@ -78,10 +79,11 @@ function drawOpen(g, color, side, pupil = 1) {
   g.fillRect(0, 0, W, CY - 30)
 
   // Highlights: the light comes from the same side in both eyes
-  oval(g, '#fff', ix - 38, CY - 58, 35, 43, 0.25)
-  oval(g, '#fff', ix + 42, CY + 50, 17, 20, 0.2)
-  sparkle(g, ix + 46, CY - 34, 19)
-  oval(g, '#fff', ix - 40, CY + 66, 8, 9)
+  oval(g, '#fff', ix - 38, CY - 58, 35 * shine, 43 * shine, 0.25)
+  oval(g, '#fff', ix + 42, CY + 50, 17 * shine, 20 * shine, 0.2)
+  sparkle(g, ix + 46, CY - 34, 19 * shine)
+  oval(g, '#fff', ix - 40, CY + 66, 8 * shine, 9 * shine)
+  if (shine > 1) { oval(g, '#fff', ix + 4, CY + 98, 34, 12); sparkle(g, ix - 66, CY + 18, 17) }   // welling up
   g.restore()
 
   g.strokeStyle = LINE
@@ -93,6 +95,43 @@ function drawOpen(g, color, side, pupil = 1) {
   lashes(g, side)
 }
 
+function heart(g, x, y) {
+  const r = 78
+  g.fillStyle = '#ff4f78'
+  g.beginPath()
+  g.moveTo(x, y + r * 0.95)
+  g.bezierCurveTo(x - r * 1.65, y - r * 0.1, x - r * 0.75, y - r * 1.25, x, y - r * 0.42)
+  g.bezierCurveTo(x + r * 0.75, y - r * 1.25, x + r * 1.65, y - r * 0.1, x, y + r * 0.95)
+  g.fill()
+}
+
+function bigStar(g, x, y) {
+  g.fillStyle = '#ffe066'
+  g.strokeStyle = '#ffe066'
+  g.lineJoin = 'round'
+  g.lineWidth = 16
+  g.beginPath()
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + (i * Math.PI) / 5, r = i % 2 ? 37 : 76
+    g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r)
+  }
+  g.closePath()
+  g.fill()
+  g.stroke()
+}
+
+// Squeezed shut with laughter: a ">" and a "<"
+function drawSqueezed(g, side) {
+  g.strokeStyle = LINE
+  g.lineCap = g.lineJoin = 'round'
+  g.lineWidth = 23
+  g.beginPath()
+  g.moveTo(CX + side * 80, CY - 62)
+  g.quadraticCurveTo(CX - side * 10, CY - 10, CX - side * 74, CY + 12)
+  g.quadraticCurveTo(CX - side * 6, CY + 26, CX + side * 78, CY + 74)
+  g.stroke()
+}
+
 function drawCurve(g, bend) {
   g.strokeStyle = LINE
   g.lineCap = 'round'
@@ -101,6 +140,16 @@ function drawCurve(g, bend) {
   g.moveTo(CX - 98, CY + 34)
   g.quadraticCurveTo(CX, CY + 34 + bend, CX + 98, CY + 34)
   g.stroke()
+}
+
+// Every way the eyes can look, apart from closed, happy and squeezed
+const LOOKS = {
+  open: {},
+  wide: { pupil: 1.42 },                          // excited
+  tiny: { pupil: 0.5, shine: 0.75 },              // surprised
+  pleading: { pupil: 1.6, shine: 1.28 },          // big puppy eyes
+  hearts: { symbol: heart, shine: 0.7 },
+  stars: { symbol: bigStar, shine: 0.7 },
 }
 
 function texture(draw) {
@@ -127,24 +176,33 @@ export function buildEyes(surface) {
       ...(draw && { map: texture(draw) }), transparent: true, depthWrite: false,
       polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
     }))
-    return {
-      side,
-      open: layer(),
-      wide: layer(),                               // excited, with big pupils
-      closed: layer((g) => drawCurve(g, 74)),      // blinking
-      happy: layer((g) => drawCurve(g, -150)),     // smiling
-    }
+    const closed = layer((g) => drawCurve(g, 74)), happy = layer((g) => drawCurve(g, -150)), squeezed = layer((g) => drawSqueezed(g, side))
+    const colored = Object.fromEntries(Object.keys(LOOKS).map((name) => [name, layer()]))
+    return { side, colored, all: { ...colored, closed, happy, squeezed } }
   })
+  let color = '#888888'
+
+  // Looks are only painted the first time they are needed.
+  function paintLook(eye, name) {
+    const m = eye.colored[name].material
+    m.map?.dispose()
+    m.map = texture((g) => drawOpen(g, color, eye.side, LOOKS[name]))
+    m.needsUpdate = true
+  }
 
   return {
-    meshes: eyes.flatMap((e) => [e.open, e.wide, e.closed, e.happy]),
-    show(which) { for (const e of eyes) for (const k of ['open', 'wide', 'closed', 'happy']) e[k].visible = k === which },
-    paint(color) {
-      for (const { side, open, wide } of eyes) for (const [eye, pupil] of [[open, 1], [wide, 1.42]]) {
-        eye.material.map?.dispose()
-        eye.material.map = texture((g) => drawOpen(g, color, side, pupil))
-        eye.material.needsUpdate = true
-      }
+    meshes: eyes.flatMap((e) => Object.values(e.all)),
+    // Shows one look on both eyes, or a different one on each (as seen on the screen: left, right)
+    show(left, right = left) {
+      eyes.forEach((e, i) => {
+        const which = i ? right : left
+        if (e.colored[which] && !e.colored[which].material.map) paintLook(e, which)
+        for (const name in e.all) e.all[name].visible = name === which
+      })
+    },
+    paint(newColor) {
+      color = newColor
+      for (const e of eyes) for (const name in e.colored) if (e.colored[name].material.map) paintLook(e, name)
     },
   }
 }

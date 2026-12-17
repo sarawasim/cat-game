@@ -93,7 +93,7 @@ export function buildCat() {
     }
   }
 
-  const { mouth, set: setMouth } = buildMouth(faceDepth, ink)
+  const { mouth, set: setMouth, shape: shapeMouth } = buildMouth(faceDepth, ink)
   skull.add(mouth)
 
   // Star clip, worn to one side by the ear
@@ -127,5 +127,5 @@ export function buildCat() {
   }
   const wearStar = (colors) => { for (const s of stars) paintStar(s, colors) }
 
-  return { root, body, torso, head, skull, jaw, ears, eyes, setMouth, legs, tail, touch, fur, paint, wearStar }
+  return { root, body, torso, head, skull, jaw, ears, eyes, setMouth, shapeMouth, legs, tail, touch, fur, paint, wearStar }
 }

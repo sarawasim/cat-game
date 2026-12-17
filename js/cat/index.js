@@ -32,6 +32,11 @@ export class Cat {
     this.root.scale.setScalar(size)
   }
 
+  // Shows a face for a moment: 'wink', 'tongue', 'hearts', 'stars', 'surprised' (see FACES in animation.js)
+  feel(name) {
+    this.animator.feel(name)
+  }
+
   meow() {
     meow()
     this.animator.speak()

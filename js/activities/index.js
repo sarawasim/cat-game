@@ -12,8 +12,8 @@
 //   reset      () => {}             the cat was picked up; tidy away any toys
 import { petting } from './petting.js'
 import { laser } from './laser.js'
-import { food } from './food.js'
+import { food, milk } from './food.js'
 import { call } from './call.js'
 
-export const ACTIVITIES = [petting, laser, food, call]
-export const BUTTON_ORDER = ['call', 'food', 'laser']   // anything not listed goes at the end
+export const ACTIVITIES = [petting, laser, food, milk, call]
+export const BUTTON_ORDER = ['call', 'food', 'milk', 'laser']   // anything not listed goes at the end
