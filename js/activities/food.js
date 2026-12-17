@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { EATING_SECONDS, WALK_SPEED } from '../config.js'
 import { ball, blobShadow, group, matte, mesh } from '../shapes.js'
+import { sparkle } from '../sparkle.js'
 
 function makeBowl() {
   const kibble = matte('#8a5633')
@@ -15,7 +16,7 @@ function makeBowl() {
   return bowl
 }
 
-export function food({ scene, cat, hearts }) {
+export function food({ scene, cat, hearts, camera }) {
   let bowl = null, timeLeft = 0
 
   const clear = () => { if (bowl) scene.remove(bowl); bowl = null }
@@ -40,6 +41,7 @@ export function food({ scene, cat, hearts }) {
       if (timeLeft > 0) return 'eat'
       clear()
       hearts.add(cat)
+      sparkle({ cat, camera })
       cat.meow()
       return null
     },
