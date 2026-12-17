@@ -79,6 +79,7 @@ export class Game {
     const { root } = this.cat
     root.position.copy(spot)
     root.rotation.y = Math.atan2(this.camera.position.x - spot.x, this.camera.position.z - spot.z)
+    this.cat.stop()
     root.visible = this.placed = true
     meow()
     this.onChange()
