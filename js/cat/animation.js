@@ -3,6 +3,7 @@
 import { SIT_AFTER_SECONDS } from '../config.js'
 import { JAW_DROP } from './mouth.js'
 import { JOINTS } from './sculpt.js'
+import { createLicking } from './licking.js'
 
 const { sin, abs, exp, min, random, PI } = Math
 const mix = (a, b, t) => a + (b - a) * t
@@ -17,6 +18,7 @@ export function createAnimator(cat) {
   let crouching = 0, hopping = -1             // seconds into each; -1 means not hopping
   const now = { sit: 0, pitch: 0, tilt: 0, lean: 0, crouch: 0, gait: 0, tailSpeed: 2.2, fold: 0, smile: 0.3, open: 0, blush: 0 }
   let joy = 0, speaking = 0, yawning = -1, yawnTimer = 9, chew = 0, before = 'idle'
+  const lick = createLicking(cat)
 
   function animate(pose, dt, { pace, turning }) {
     time += dt
@@ -100,6 +102,7 @@ export function createAnimator(cat) {
     })
 
     showFeelings(pose, dt, follow, hop)
+    if (lick(dt, pose === 'idle' && now.sit > 0.95 && yawning < 0)) yawnTimer = 5
   }
 
   // ---------- Face ----------
