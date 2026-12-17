@@ -3,6 +3,7 @@ import { Cat } from './cat/index.js'
 import { Game } from './game.js'
 import { prepareAR, preloadAR, runAR } from './modes/ar.js'
 import { createRoom } from './modes/room.js'
+import { addCamera } from './photo.js'
 import { startSound } from './sound.js'
 import * as ui from './ui.js'
 
@@ -21,6 +22,7 @@ function beginGame({ scene, camera, canvas, limits }) {
   game = new Game({ scene, camera, canvas, cat, limits, onChange: () => ui.refresh(game, warning) })
   ui.buildToolbar(game)
   ui.refresh(game, warning)
+  addCamera(game, ui.catName)
   window.game = game      // handy for trying things in the browser console
 }
 
