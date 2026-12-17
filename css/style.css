@@ -1,6 +1,13 @@
 :root { --ink:#3b2a4a; --accent:#86607f; --cream:#fff7ec; --sky:#cfe6ee; }
 html * { box-sizing:border-box !important; -webkit-tap-highlight-color:transparent; }
-html, body { margin:0; height:100%; overflow:hidden; background:var(--sky); color:var(--ink);
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  touch-action: none;
+  background: var(--sky);
+  color: var(--ink);
   font-family:ui-rounded, "SF Pro Rounded", "Nunito", system-ui, sans-serif;
   -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
 canvas { position:fixed; inset:0; width:100%; height:100%; display:block; touch-action:none; }
