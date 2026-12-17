@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="My Cat">
+<title>My Cat</title>
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.172.0/build/three.module.min.js" } }
+</script>
+<script type="module" src="js/main.js"></script>
+</head>
+<body>
+<canvas id="view"></canvas>
+
+<main id="start">
+  <div class="card">
+    <p id="error" role="alert" hidden></p>
+    <div class="field">
+      <label for="name">What's your cat's name?</label>
+      <input id="name" maxlength="14" autocomplete="off" autocapitalize="words" spellcheck="false">
+    </div>
+    <div class="pickers">
+      <div>
+        <div class="label" id="furLabel">Pick your cat</div>
+        <div class="choices" id="furs" role="radiogroup" aria-labelledby="furLabel"></div>
+      </div>
+      <div>
+        <div class="label" id="starLabel">Pick a star</div>
+        <div class="choices" id="stars" role="radiogroup" aria-labelledby="starLabel"></div>
+      </div>
+    </div>
+    <button class="go" id="goAR">Play in my room</button>
+    <button class="go" id="goRoom">Play without the camera</button>
+    <details>
+      <summary>For grown-ups</summary>
+      Floor tracking uses the 8th Wall XR Engine, © 2026 Niantic Spatial, Inc., used under the
+      <a href="https://github.com/8thwall/engine/blob/main/LICENSE">XR Engine License Agreement</a>
+      and provided as is, without warranties. 3D by three.js (MIT).
+    </details>
+  </div>
+</main>
+
+<div id="hint" role="status" hidden></div>
+<nav id="bar" hidden></nav>
+</body>
+</html>

@@ -1,0 +1,64 @@
+// Connects the screen, the game and the two ways to play.
+import { Cat } from './cat/index.js'
+import { Game } from './game.js'
+import { prepareAR, preloadAR, runAR } from './modes/ar.js'
+import { createRoom } from './modes/room.js'
+import { startSound } from './sound.js'
+import * as ui from './ui.js'
+
+const cat = new Cat(ui.catLook(), ui.starColors())
+let game = null
+let warning = ''
+
+const room = createRoom(document.getElementById('view'), (dt) => {
+  if (game) game.update(dt)
+  else cat.animate('idle', dt)
+})
+room.scene.add(cat.root)
+cat.root.rotation.y = 0.15
+
+function beginGame({ scene, camera, canvas, limits }) {
+  game = new Game({ scene, camera, canvas, cat, limits, onChange: () => ui.refresh(game, warning) })
+  ui.buildToolbar(game)
+  ui.refresh(game, warning)
+  window.game = game      // handy for trying things in the browser console
+}
+
+function playRoom() {
+  startSound()
+  ui.hideStartScreen()
+  room.showWholeRoom()
+  beginGame(room)
+  game.place({ x: 0, y: 0, z: 0 })
+}
+
+async function playAR() {
+  startSound()
+  ui.showStarting()
+  try { await prepareAR() } catch (e) { ui.showError(e.message); return }
+
+  // The AR engine needs a canvas of its own.
+  room.stop()
+  const canvas = room.canvas.cloneNode()
+  room.canvas.replaceWith(canvas)
+  ui.hideStartScreen()
+  ui.showHint('Starting the camera…')
+
+  runAR(canvas, {
+    onReady: beginGame,
+    onFrame: (dt) => game?.update(dt),
+    onTracking(isGood) {
+      warning = isGood ? '' : 'Move slowly and point at the floor.'
+      if (game) ui.refresh(game, warning)
+    },
+    onError: (message) => ui.showError(message, { reload: true }),
+  })
+}
+
+ui.setupStartScreen({
+  onPickCat: (look) => cat.paint(look),
+  onPickStar: (colors) => cat.wearStar(colors),
+  onPlayAR: playAR,
+  onPlayRoom: playRoom,
+})
+preloadAR()
