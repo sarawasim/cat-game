@@ -17,6 +17,10 @@ export class Cat {
     this.animator = createAnimator(model)
     this.fur = model.fur
     this.body = model.body
+    this.head = model.head
+    this.legs = model.legs
+    this.gaze = null                    // a point it looks up at, for the 'watch' and 'swat' poses
+    this.reach = null                   // a point its front paws reach for, lying on its back
     this.height = model.body.position.y
     this.stroked = false
     this.size = 1
@@ -98,7 +102,12 @@ export class Cat {
     root.rotation.y += turning * dt
     root.position.x += velocity.x * size * dt
     root.position.z += velocity.z * size * dt
-    this.animator(pose, dt, { pace: Math.hypot(velocity.x, velocity.z), turning })
+    let lookUp = 0
+    if (this.gaze) {
+      const away = Math.hypot(this.gaze.x - root.position.x, this.gaze.z - root.position.z)
+      lookUp = Math.atan2(this.gaze.y - root.position.y - 0.26 * size, Math.max(away, 0.02))
+    }
+    this.animator(pose, dt, { pace: Math.hypot(velocity.x, velocity.z), turning, lookUp, reachFor: this.reach })
 
     // Tell the fur how the cat is moving, seen from the cat's own point of view.
     const sin = Math.sin(root.rotation.y), cos = Math.cos(root.rotation.y)

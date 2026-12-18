@@ -11,8 +11,9 @@ const REACH = 8     // metres
 
 export class Game {
   // `limits` keeps toys and cat away from furniture: { x, back, front } in metres. Leave out for no limits.
-  constructor({ scene, camera, canvas, cat, limits, onChange }) {
-    Object.assign(this, { scene, camera, canvas, cat, limits, onChange })
+  // `bed` is where her bed is in the room, { x, z }. Leave out and a bed appears next to her for naps.
+  constructor({ scene, camera, canvas, cat, limits, bed, onChange }) {
+    Object.assign(this, { scene, camera, canvas, cat, limits, bed, onChange })
     this.hearts = new Hearts(scene, camera)
     this.placed = false
     this.sizeIndex = 0
@@ -64,14 +65,13 @@ export class Game {
       if (isDown && spot) this.place(spot)
       return
     }
-    // The laser may pass over the cat without petting it.
-    const isLaser = this.tool.button.id === 'laser'
-    if (!isLaser && raycaster.intersectObject(this.cat.touch).length) {
+    // Some toys may pass over the cat without petting it.
+    if (!this.tool.button.overCat && raycaster.intersectObject(this.cat.touch).length) {
       this.cat.stroke(raycaster.ray)
       for (const a of this.activities) a.onPet?.()
-    } else if (spot) {
+    } else if (spot || this.tool.button.anywhere) {
       this.cat.stroke(null)
-      this.tool.onTouch(spot, isDown)
+      this.tool.onTouch(spot, isDown, raycaster.ray)
     }
   }
 
@@ -96,7 +96,9 @@ export class Game {
 
   select(id) {
     this.tool.onRelease?.()
+    if (this.tool.button.id !== id) this.tool.leave?.()
     this.tool = this.tools.find((t) => t.button.id === id)
+    this.tool.onSelect?.()
     this.onChange()
   }
 

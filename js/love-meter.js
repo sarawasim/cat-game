@@ -1,5 +1,6 @@
 // The heart bar. Petting fills it up, and when it is full there is a burst and a shower of hearts.
 // Everything is drawn on top of the game, so it works in the room and in AR.
+import { scatter } from './treasure.js'
 
 // ---------- Easy things to change ----------
 const PETS_TO_FILL = 25
@@ -11,6 +12,7 @@ const CHIME_VOLUME = 0.05           // soft notes as it fills; 0 is silent
 const COLORS = ['#ff5d7d', '#ff86a0', '#ffb3c4', '#ff7fae', '#ffd0da']
 const SHOW_AFTER = 3                // pets in a row before the bar appears
 const RESET_AFTER = 3               // seconds without petting before the bar empties
+const COLLECT_AFTER = 1.6           // seconds after the shower starts that hearts to collect appear
 
 // ---------- Drawing ----------
 
@@ -18,7 +20,7 @@ const HEART = 'M12 21s-7.6-4.9-9.7-9.3C.7 8.1 2.7 4.5 6.3 4.5c2.4 0 4.3 1.4 5.7 
 
 const STYLE = `
 .love { position:fixed; left:50%; z-index:11; display:flex; align-items:center; width:min(330px, 74vw); height:30px; padding:5px;
-  border-radius:20px; background:var(--cream, #fff7ec); pointer-events:none; opacity:0;
+  border-radius:20px; background:var(--glass, rgba(255,247,236,.28)); -webkit-backdrop-filter:blur(14px) saturate(1.4); backdrop-filter:blur(14px) saturate(1.4); box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55); pointer-events:none; opacity:0;
   transform:translate(-50%, -14px) scale(.7); transition:opacity .25s, transform .45s cubic-bezier(.3, 1.7, .5, 1); }
 .love.on { opacity:1; transform:translate(-50%, 0) scale(1); }
 .love.full { transform:translate(-50%, 0) scale(1.14); }
@@ -111,6 +113,7 @@ export function createLoveMeter({ cat, camera }) {
       heart({ x: random(0, innerWidth), y: -unit * 0.1, vx: 0, vy: innerHeight * random(0.28, 0.5), size: unit * random(0.03, 0.075), life: 6, wait: 0.35 + Math.random() * 2.6, drag: 0, pull: 0, floats: true })
     }
     for (let i = 0; i < 6; i++) chime(5 + i * 2, i * 0.075)
+    setTimeout(() => scatter('heart', { cat, camera }), COLLECT_AFTER * 1000)
   }
 
   function draw(dt) {

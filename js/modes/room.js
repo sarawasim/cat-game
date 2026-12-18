@@ -1,7 +1,7 @@
 // The cozy 3D room: the backdrop of the start screen, and play without a camera.
 // The furniture is in scenery.js.
 import * as THREE from 'three'
-import { buildCozyRoom, ROOM_LIMITS } from './scenery.js'
+import { BED, buildCozyRoom, ROOM_LIMITS } from './scenery.js'
 
 export function createRoom(canvas, onFrame) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
@@ -52,7 +52,7 @@ export function createRoom(canvas, onFrame) {
   })
 
   return {
-    scene, camera, canvas, limits: ROOM_LIMITS,
+    scene, camera, canvas, limits: ROOM_LIMITS, bed: BED,
     showWholeRoom() { closeUp = false; frameView() },
     stop() {
       running = false

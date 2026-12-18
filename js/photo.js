@@ -9,7 +9,7 @@ const FONT = '"Chalkboard SE", "Marker Felt", "Comic Sans MS", ui-rounded, cursi
 
 const STYLE = `
 .shutter { position:fixed; z-index:10; right:max(20px, env(safe-area-inset-right)); bottom:max(26px, env(safe-area-inset-bottom));
-  width:80px; height:80px; padding:0; border-radius:50%; display:grid; place-items:center; background:var(--cream, #fff7ec);
+  width:80px; height:80px; padding:0; border-radius:50%; display:grid; place-items:center; background:var(--glass, rgba(255,247,236,.28)); -webkit-backdrop-filter:blur(14px) saturate(1.4); backdrop-filter:blur(14px) saturate(1.4); box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55);
   touch-action:manipulation; transition:transform .12s; }
 .shutter:active { transform:scale(.88); }
 .shutter span { width:62px; height:62px; border-radius:50%; display:grid; place-items:center; background:var(--accent, #86607f); color:#fff; }

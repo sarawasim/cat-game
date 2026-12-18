@@ -1,6 +1,7 @@
 // A cozy room on a rainy evening. Each piece of furniture is its own small function.
 import * as THREE from 'three'
 import { ball, blobShadow, flat, floorCircle, group, matte, mesh } from '../shapes.js'
+import { makeBed } from '../bed.js'
 
 const WALL_Z = -1.15
 const WINDOW = { x: 0.1, y: 0.68, w: 1.2, h: 0.84 }
@@ -327,17 +328,6 @@ function bigPlant() {
   return g
 }
 
-function cushion(color, trim, at, size, tilt = 0) {
-  const shape = new THREE.SphereGeometry(0.5, 40, 24), p = shape.attributes.position
-  const square = (v) => Math.sign(v) * Math.abs(v * 2) ** 0.62 * 0.5
-  for (let i = 0; i < p.count; i++) p.setXYZ(i, square(p.getX(i)), p.getY(i), square(p.getZ(i)))
-  shape.computeVertexNormals()
-  const c = mesh(shape, matte(color), [0, 0, 0], [size, size * 0.36, size])
-  const g = group(at, c, ball(matte(trim), [0.03, 0.02, 0.03], [0, size * 0.18, 0]))
-  g.rotation.set(tilt, 0.4, 0)
-  return g
-}
-
 function teaCorner() {
   const g = group([0.62, 0, -0.84])
   g.add(book(0.26, 0.035, 0.19, '#5f8f8b', [0, 0.018, 0], 0.15), book(0.24, 0.03, 0.17, '#e9b45b', [0.005, 0.051, 0], -0.1),
@@ -362,14 +352,20 @@ function teaCorner() {
 // ---------- Everything together ----------
 
 export function buildCozyRoom(scene) {
+  const bed = makeBed()
+  bed.position.set(BED.x, 0, BED.z)
+  bed.rotation.y = Math.atan2(-BED.x, 1.6 - BED.z)       // open side facing you
   const moving = [windowView(), fairyLights(), teaCorner()]
   scene.add(floorAndWall(), rug(), lamp(), bookshelf(), bigPlant(),
-    cushion('#7fa8a2', '#f3dcc0', [-0.5, 0.07, -0.86], 0.4), cushion('#e8b36a', '#fff0d8', [-0.43, 0.2, -0.95], 0.31, 0.35),
+    bed,
     ...moving.map((m) => m.object))
 
   let time = 0
   return (dt) => { time += dt; for (const m of moving) m.update(dt, time) }
 }
+
+// Where the cat bed is, for naps
+export const BED = { x: -0.42, z: -0.66 }
 
 // Where toys and the cat can go without bumping into furniture.
 export const ROOM_LIMITS = { x: 0.95, back: -0.5, front: 0.75 }

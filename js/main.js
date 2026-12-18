@@ -18,8 +18,8 @@ const room = createRoom(document.getElementById('view'), (dt) => {
 room.scene.add(cat.root)
 cat.root.rotation.y = 0.15
 
-function beginGame({ scene, camera, canvas, limits }) {
-  game = new Game({ scene, camera, canvas, cat, limits, onChange: () => ui.refresh(game, warning) })
+function beginGame({ scene, camera, canvas, limits, bed }) {
+  game = new Game({ scene, camera, canvas, cat, limits, bed, onChange: () => ui.refresh(game, warning) })
   ui.buildToolbar(game)
   ui.refresh(game, warning)
   addCamera(game, ui.catName)

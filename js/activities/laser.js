@@ -15,7 +15,7 @@ export function laser({ scene, cat }) {
   const turnOff = () => { on = close = false; scene.remove(dot); playing?.stop(); playing = null }
 
   return {
-    button: { id: 'laser', label: 'Laser', icon: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/>' },
+    button: { id: 'laser', group: 'games', overCat: true, label: 'Laser', icon: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/>' },
     hint: (name) => `Drag your finger on the floor and ${name} will chase it!`,
     onTouch(spot) {
       if (!on) playing = playClip('playing', { loop: true })

@@ -1,8 +1,10 @@
 import { createLoveMeter } from '../love-meter.js'
+import { setupTreasure } from '../treasure.js'
 import { purr } from '../sound.js'
 
 export function petting(game) {
   const love = createLoveMeter(game)
+  setupTreasure()
   let timeLeft = 0, nextHeart = 0
 
   return {

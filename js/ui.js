@@ -71,7 +71,7 @@ export function showStarting() {
 export const hideStartScreen = () => { $('start').hidden = true }
 
 export function showError(message, { reload = false } = {}) {
-  $('hint').hidden = $('bar').hidden = true
+  $('hint').hidden = $('bar').hidden = $('games').hidden = true
   $('error').textContent = message
   $('error').hidden = $('start').hidden = false
   $('goAR').textContent = 'Try again'
@@ -85,16 +85,17 @@ export function showHint(text) {
 }
 
 export function buildToolbar(game) {
-  const add = (label, icon, onclick) => {
+  const add = (label, icon, onclick, where = 'bar') => {
     const b = document.createElement('button')
     b.innerHTML = svg(icon) + label
     b.onclick = onclick
-    $('bar').append(b)
+    $(where).append(b)
     return b
   }
   $('bar').replaceChildren()
+  $('games').replaceChildren()
   for (const { button } of game.tools) {
-    add(button.label, button.icon, () => game.select(button.id)).dataset.tool = button.id
+    add(button.label, button.icon, () => game.select(button.id), button.group === 'games' ? 'games' : 'bar').dataset.tool = button.id
   }
   add('Size', SIZE_ICON, () => game.nextSize()).id = 'size'
   add('Move', MOVE_ICON, () => game.pickUp()).id = 'move'
@@ -103,8 +104,8 @@ export function buildToolbar(game) {
 export function refresh(game, warning) {
   const name = catName()
   showHint(warning || (game.placed ? game.tool.hint(name) : `Point at the floor and tap to bring out ${name}.`))
-  $('bar').hidden = !game.placed
-  for (const b of $('bar').querySelectorAll('[data-tool]')) {
+  $('bar').hidden = $('games').hidden = !game.placed
+  for (const b of document.querySelectorAll('[data-tool]')) {
     b.setAttribute('aria-pressed', b.dataset.tool === game.tool.button.id)
   }
 }
