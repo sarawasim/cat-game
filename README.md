@@ -1,4 +1,4 @@
-# My Cat
+# Starlight Cats
 
 A small AR cat game for the browser. There is nothing to build or install.
 

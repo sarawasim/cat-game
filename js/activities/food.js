@@ -13,7 +13,7 @@ const POUR_HEIGHT = 0.38           // how high above the bowl the box pours from
 const BOX_SIZE = 1.5               // how big the box and carton are; 1 is small
 const KIBBLE_COLOR = '#8a5633'
 const FOOD = { bowl: '#ff8fa3', box: '#ff9fb6', flap: '#ffd36e', star: '#ffc93c' }
-const MILK = { bowl: '#8fd0f2', inside: '#d3ecf8', carton: '#ffffff', top: '#6fb8ec', band: '#6fb8ec', heart: '#ff7f9c' }
+const MILK = { bowl: '#8fd0f2', carton: '#ffffff', top: '#6fb8ec', band: '#6fb8ec', heart: '#ff7f9c' }
 
 const KIBBLES = 26
 const APPEAR = 0.35, TIP = 0.5, BACK = 0.45, AWAY = 0.3      // seconds
@@ -68,31 +68,52 @@ function makeCarton(side) {
   roof.lineTo(w / 2, 0)
   roof.lineTo(0, 0.026)
   roof.closePath()
-  const top = mesh(new THREE.ExtrudeGeometry(roof, { depth: d, bevelEnabled: false }), matte(MILK.top), [x, -0.016, -d / 2])
+  const top = mesh(new THREE.ExtrudeGeometry(roof, { depth: d, bevelEnabled: false }), matte(MILK.top), [x, 0, -d / 2])
   return group([0, 0, 0],
-    mesh(new THREE.BoxGeometry(w, h, d), matte(MILK.carton), [x, -0.016 - h / 2, 0]),
+    mesh(new THREE.BoxGeometry(w, h, d), matte(MILK.carton), [x, -h / 2, 0]),
     top,
-    mesh(new THREE.BoxGeometry(w * 1.01, 0.016, d * 1.01), matte(MILK.band), [x, -0.016 - h * 0.3, 0]),
-    ...decal(heartShape(0.011), MILK.heart, [x, -0.016 - h * 0.62], d))
+    mesh(new THREE.BoxGeometry(w * 1.01, 0.016, d * 1.01), matte(MILK.band), [x, -h * 0.3, 0]),
+    ...decal(heartShape(0.011), MILK.heart, [x, -h * 0.62], d))
+}
+
+// A little round bowl for milk, with an inside for the milk to fill. Its shape, from the
+// bottom outside, up over the rim, and down the inside: [how far out, how high]
+const MILK_BOWL = [[0.045, 0], [0.06, 0.004], [0.07, 0.02], [0.074, 0.037], [0.072, 0.042], [0.067, 0.04], [0.059, 0.017], [0.046, 0.009], [0, 0.009]]
+const INSIDE = MILK_BOWL.slice(5).reverse()                     // the inside wall, from the bottom up
+const insideAt = (y) => {
+  for (let i = 1; i < INSIDE.length; i++) {
+    const [r0, y0] = INSIDE[i - 1], [r1, y1] = INSIDE[i]
+    if (y <= y1) return r0 + (r1 - r0) * clamp01((y - y0) / (y1 - y0))
+  }
+  return INSIDE[INSIDE.length - 1][0]
+}
+const milkLevel = (fill) => 0.011 + 0.025 * fill                // from just above the bottom to near the rim
+
+function milkBowl() {
+  const shape = new THREE.LatheGeometry(MILK_BOWL.map(([r, y]) => new THREE.Vector2(r, y)), 48)
+  return mesh(shape, new THREE.MeshStandardMaterial({ color: MILK.bowl, roughness: 0.6, side: THREE.DoubleSide }))
 }
 
 function makeMeal(kind, side) {
   const isMilk = kind === 'milk'
   const bowl = group([0, 0, 0],
-    isMilk
-      ? mesh(new THREE.CylinderGeometry(0.068, 0.058, 0.024, 40), matte(MILK.bowl), [0, 0.012, 0])
-      : mesh(new THREE.CylinderGeometry(0.058, 0.066, 0.03, 40), matte(FOOD.bowl), [0, 0.015, 0]),
-      ball(matte(isMilk ? MILK.inside : '#fff3e6'), isMilk ? [0.118, 0.01, 0.118] : [0.108, 0.012, 0.108], [0, isMilk ? 0.024 : 0.03, 0]),
+    ...(isMilk
+      ? [milkBowl()]
+      : [mesh(new THREE.CylinderGeometry(0.058, 0.066, 0.03, 40), matte(FOOD.bowl), [0, 0.015, 0]),
+        ball(matte('#fff3e6'), [0.108, 0.012, 0.108], [0, 0.03, 0])]),
     blobShadow(0.2, 0.2))
 
   let contents
   if (isMilk) {
-    // Milk is a white pool that spreads out as it pours, and shrinks as she drinks.
-    const white = new THREE.MeshStandardMaterial({ color: '#fffefa', roughness: 0.35, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })
-    const milk = mesh(new THREE.CircleGeometry(0.056, 48), white, [0, 0.0298, 0])
+    // The milk rises up inside the bowl as it pours, and goes down as she drinks.
+    const milk = mesh(new THREE.CircleGeometry(1, 48), new THREE.MeshStandardMaterial({ color: '#fffefa', roughness: 0.35 }))
     milk.rotation.x = -Math.PI / 2
     bowl.add(milk)
-    contents = (fill) => { milk.visible = fill > 0.02; milk.scale.setScalar(0.12 + 0.88 * Math.sqrt(fill)) }
+    contents = (fill) => {
+      milk.visible = fill > 0.02
+      milk.position.y = milkLevel(fill)
+      milk.scale.setScalar(insideAt(milk.position.y) - 0.0008)
+    }
   } else {
     const kibble = matte(KIBBLE_COLOR), pieces = []
     for (let i = 0; i < KIBBLES; i++) {
@@ -112,12 +133,12 @@ function makeMeal(kind, side) {
   const stream = mesh(new THREE.CylinderGeometry(0.0045, 0.006, 1, 12, 1, true), matte('#fffefa'), [0, 0, 0])
   stream.visible = false
   if (isMilk) bowl.add(stream)
-  let nextPiece = 0
+  let nextPiece = 0, milkFill = 0
 
   function pour(dt, on) {
     if (isMilk) {
       stream.visible = on
-      const top = POUR_HEIGHT, bottom = 0.029
+      const top = POUR_HEIGHT, bottom = milkLevel(milkFill)
       stream.scale.set(1 + Math.sin(performance.now() / 70) * 0.12, top - bottom, 1)
       stream.position.y = (top + bottom) / 2
       return
@@ -148,7 +169,8 @@ function makeMeal(kind, side) {
     pourer.visible = t < GONE
     const pouring = t > APPEAR + TIP * 0.8 && t < DONE_POURING
     pour(dt, pouring)
-    return clamp01((t - APPEAR - TIP * 0.6) / POUR_SECONDS)
+    milkFill = clamp01((t - APPEAR - TIP * 0.6) / POUR_SECONDS)
+    return milkFill
   }
 
   contents(0)
