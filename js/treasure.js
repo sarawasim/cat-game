@@ -13,7 +13,7 @@ const HEART = 'M12 21s-7.6-4.9-9.7-9.3C.7 8.1 2.7 4.5 6.3 4.5c2.4 0 4.3 1.4 5.7 
 const STAR = 'M12 2.2l3 6.2 6.8.9-5 4.7 1.3 6.8L12 17.6l-6.1 3.2 1.3-6.8-5-4.7 6.8-.9z'
 const KINDS = {
   heart: { path: HEART, colors: ['#ff5d7d', '#ff86a0', '#ffb3c4', '#ff7fae'], saveAs: 'cat-hearts' },     // like the heart shower
-  star: { path: STAR, colors: ['#ffd34d', '#ffc93c', '#ffe48a', '#ffb81f'], saveAs: 'cat-stars' },
+  star: { path: STAR, colors: ['#ffd34d', '#ffc93c', '#ffe48a', '#ffb81f'], saveAs: 'cat-star-count' },
 }
 const GLOW = { heart: 'rgba(255, 160, 185, .85)', star: 'rgba(255, 236, 150, .95)'
 }
