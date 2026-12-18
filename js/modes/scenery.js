@@ -1,7 +1,8 @@
-// A cozy room on a rainy evening. Each piece of furniture is its own small function.
+// A cozy room, with the real sky and weather out of the window. Each piece of furniture is its own small function.
 import * as THREE from 'three'
 import { ball, blobShadow, flat, floorCircle, group, matte, mesh } from '../shapes.js'
 import { makeBed } from '../bed.js'
+import { createSky } from './sky.js'
 
 const WALL_Z = -1.15
 const WINDOW = { x: 0.1, y: 0.68, w: 1.2, h: 0.84 }
@@ -96,79 +97,6 @@ function rug() {
 
 // ---------- Window ----------
 
-function nightSky() {
-  const roll = dice(42)
-  return picture(1024, 716, (g) => {
-    const sky = g.createLinearGradient(0, 0, 0, 716)
-    for (const [at, color] of [[0, '#20224f'], [0.45, '#51437f'], [0.75, '#a8648d'], [1, '#e79a83']]) sky.addColorStop(at, color)
-    g.fillStyle = sky
-    g.fillRect(0, 0, 1024, 716)
-
-    for (let i = 0; i < 70; i++) {
-      g.fillStyle = `rgba(255,244,224,${0.25 + roll() * 0.6})`
-      g.beginPath()
-      g.arc(roll() * 1024, roll() * 330, 1 + roll() * 2, 0, 7)
-      g.fill()
-    }
-    const halo = g.createRadialGradient(800, 150, 30, 800, 150, 190)
-    halo.addColorStop(0, 'rgba(255,236,200,.5)')
-    halo.addColorStop(1, 'rgba(255,236,200,0)')
-    g.fillStyle = halo
-    g.fillRect(560, 0, 464, 360)
-    g.fillStyle = '#fff0cf'
-    g.beginPath()
-    g.arc(800, 150, 52, 0, 7)
-    g.fill()
-
-    // Mountains, then rows of rooftops with lit windows
-    g.fillStyle = '#6b4c80'
-    g.beginPath()
-    g.moveTo(0, 480)
-    for (const [x, y] of [[130, 380], [240, 440], [390, 340], [540, 450], [700, 370], [860, 450], [1024, 390], [1024, 716], [0, 716]]) g.lineTo(x, y)
-    g.fill()
-    for (const [color, base, lit] of [['#4c3a6c', 470, 0.3], ['#2f2850', 560, 0.45]]) {
-      for (let x = -20; x < 1024;) {
-        const w = 70 + roll() * 80, top = base + roll() * 90
-        g.fillStyle = color
-        g.fillRect(x, top, w + 1, 716)
-        if (roll() > 0.5) {
-          g.beginPath()
-          g.moveTo(x - 5, top + 1)
-          g.lineTo(x + w / 2, top - 34)
-          g.lineTo(x + w + 5, top + 1)
-          g.fill()
-        }
-        for (let wy = top + 18; wy < 700; wy += 32) for (let wx = x + 12; wx < x + w - 16; wx += 25) {
-          if (roll() > lit) continue
-          g.fillStyle = roll() > 0.3 ? '#ffd27d' : '#ff9f76'
-          g.fillRect(wx, wy, 11, 15)
-        }
-        x += w
-      }
-    }
-  })
-}
-
-function rainTexture(count, seed) {
-  const roll = dice(seed)
-  const t = picture(512, 512, (g) => {
-    g.lineCap = 'round'
-    for (let i = 0; i < count; i++) {
-      const x = roll() * 512, y = roll() * 512, length = 14 + roll() * 34
-      g.strokeStyle = `rgba(214,226,255,${0.2 + roll() * 0.4})`
-      g.lineWidth = 1 + roll() * 1.2
-      for (const wrap of [0, -512]) {
-        g.beginPath()
-        g.moveTo(x, y + wrap)
-        g.lineTo(x - length * 0.1, y + wrap + length)
-        g.stroke()
-      }
-    }
-  })
-  t.wrapS = t.wrapT = THREE.RepeatWrapping
-  return t
-}
-
 function curtain(side) {
   const shape = new THREE.PlaneGeometry(0.36, 1.18, 48, 12)
   const p = shape.attributes.position
@@ -185,18 +113,13 @@ function curtain(side) {
     mesh(shape, cloth), box(0.2, 0.028, 0.06, '#f6dcae', [side * 0.09, -0.19, 0]))
 }
 
-function windowView() {
+function windowView(weather) {
   const { x, y, w, h } = WINDOW
   const g = group([x, y, WALL_Z])
-  const outside = flat('#fff', { map: nightSky(), fog: false })
-  g.add(mesh(new THREE.PlaneGeometry(w * 1.7, h * 1.7), outside, [0, 0.02, -0.5]))
-
-  const rain = [[110, 3, 1.1, 1.5, -0.3], [60, 11, 0.8, 2.1, -0.08]].map(([count, seed, zoom, speed, z]) => {
-    const map = rainTexture(count, seed)
-    map.repeat.set(w / zoom, h / zoom)
-    g.add(mesh(new THREE.PlaneGeometry(w * 1.4, h * 1.4), flat('#fff', { map, transparent: true, depthWrite: false, fog: false }), [0, 0, z]))
-    return { map, speed }
-  })
+  const sky = createSky(w, h)
+  g.add(sky.object)
+  sky.set(weather.now())
+  let check = 0
 
   const frame = '#f0dccb'
   for (const s of [-1, 1]) {
@@ -206,38 +129,17 @@ function windowView() {
   g.add(box(0.022, h, 0.03, frame), box(w, 0.022, 0.03, frame, [0, 0.12, 0]))
   g.add(box(w + 0.2, 0.03, 0.15, frame, [0, -h / 2 - 0.02, 0.06]))
 
-  return { object: g, update(dt) { for (const r of rain) r.map.offset.y = (r.map.offset.y + r.speed * dt) % 1 } }
-}
-
-// ---------- Lights ----------
-
-function fairyLights() {
-  const g = group([0, 0, WALL_Z + 0.16]), bulbs = []
-  const colors = ['#ffd58a', '#ffb07c', '#ffe7b8', '#ff9c94']
-  const points = []
-  for (let i = 0; i <= 96; i++) {
-    const x = -2.4 + (4.8 * i) / 96
-    points.push(new THREE.Vector3(x, 1.0 - 0.09 * Math.abs(Math.sin((x + 0.1) * Math.PI / 0.8)), 0))
-  }
-  g.add(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 160, 0.0025, 5), matte('#4a3348')))
-  for (let i = 2; i < 96; i += 4) {
-    const { x, y } = points[i], color = colors[(i / 2) % 4 | 0]
-    g.add(ball(flat(color, { fog: false, transparent: true, depthWrite: false }), [0.022, 0.03, 0.022], [x, y - 0.017, 0]))
-    const halo = glow(color, 0.16, [x, y - 0.017, 0])
-    bulbs.push(halo)
-    g.add(halo)
-  }
   return {
     object: g,
-    update(dt, time) {
-      bulbs.forEach((b, i) => {
-        const wave = 0.45 + 0.3 * Math.sin(time * (1.4 + (i % 5) * 0.35) + i * 1.9)
-        const sparkle = 0.5 * Math.max(0, Math.sin(time * 0.9 + i * 2.7)) ** 12
-        b.material.opacity = wave + sparkle
-      })
+    update(dt) {
+      check -= dt
+      if (check < 0) { check = 5; sky.set(weather.now()) }       // the time and weather, every few seconds
+      sky.update(dt)
     },
   }
 }
+
+// ---------- Lights ----------
 
 function lamp() {
   const g = group([1.02, 0, -0.86])
@@ -351,11 +253,11 @@ function teaCorner() {
 
 // ---------- Everything together ----------
 
-export function buildCozyRoom(scene) {
+export function buildCozyRoom(scene, weather) {
   const bed = makeBed()
   bed.position.set(BED.x, 0, BED.z)
   bed.rotation.y = Math.atan2(-BED.x, 1.6 - BED.z)       // open side facing you
-  const moving = [windowView(), fairyLights(), teaCorner()]
+  const moving = [windowView(weather), teaCorner()]
   scene.add(floorAndWall(), rug(), lamp(), bookshelf(), bigPlant(),
     bed,
     ...moving.map((m) => m.object))

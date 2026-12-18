@@ -28,6 +28,7 @@ function beginGame({ scene, camera, canvas, limits, bed }) {
 
 function playRoom() {
   startSound()
+  room.askForPlace()            // for the real weather out of the window; Vancouver if she says no
   ui.hideStartScreen()
   room.showWholeRoom()
   beginGame(room)
