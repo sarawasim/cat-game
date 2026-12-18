@@ -1,4 +1,5 @@
-// Soft pouring sounds, made in code: kibble pattering into the bowl, or milk.
+// Pouring sounds: recordings if they're there (see clips.js), or soft made-up ones.
+import { playClip } from './clips.js'
 
 // ---------- Easy things to change ----------
 const VOLUME = 0.05                 // 0 is silent
@@ -7,6 +8,8 @@ let audio = null
 
 // Starts `delay` seconds from now and lasts `seconds`. Returns something with stop().
 export function pourSound(kind, delay, seconds) {
+  const recorded = playClip(kind === 'milk' ? 'waterPour' : 'foodPour', { loop: true, delay, seconds })
+  if (recorded) return recorded
   const Audio = window.AudioContext || window.webkitAudioContext
   if (!VOLUME || !Audio) return { stop() {} }
   audio ||= new Audio()

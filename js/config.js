@@ -22,7 +22,7 @@ export const STARS = {
   Rainbow: ['#ff6f7d', '#ffb347', '#ffe45e', '#62d992', '#58b4ff', '#b98cff'],
 }
 
-export const PURR_VOLUME = 0.05          // 0 is silent, 1 is loud
+export const PURR_VOLUME = 0.02          // 0 is silent, 1 is loud
 export const MEOW_VOLUME = 0.2
 
 export const SIZES = [1, 1.6, 0.6]    // 1 is about the size of a real cat

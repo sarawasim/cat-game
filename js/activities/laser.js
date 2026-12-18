@@ -1,5 +1,6 @@
 import { CHASE_SPEED } from '../config.js'
 import { ball, flat, floorCircle, group } from '../shapes.js'
+import { playClip } from '../clips.js'
 
 function makeDot() {
   return group([0, 0, 0],
@@ -9,14 +10,15 @@ function makeDot() {
 
 export function laser({ scene, cat }) {
   const dot = makeDot()
-  let on = false, close = false
+  let on = false, close = false, playing = null
 
-  const turnOff = () => { on = close = false; scene.remove(dot) }
+  const turnOff = () => { on = close = false; scene.remove(dot); playing?.stop(); playing = null }
 
   return {
     button: { id: 'laser', label: 'Laser', icon: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/>' },
     hint: (name) => `Drag your finger on the floor and ${name} will chase it!`,
     onTouch(spot) {
+      if (!on) playing = playClip('playing', { loop: true })
       on = true
       scene.add(dot)
       dot.position.copy(spot)

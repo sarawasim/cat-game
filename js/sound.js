@@ -1,6 +1,7 @@
-// Purrs and meows, made in code so there are no audio files.
+// Purrs and meows. The meow is a recording if it's there (see clips.js), or made in code.
 
 import { MEOW_VOLUME, PURR_VOLUME } from './config.js'
+import { clipReady, loadClips, playClip } from './clips.js'
 
 let ctx = null
 let purrVolume = null
@@ -11,6 +12,7 @@ export function startSound() {
   if (ctx || !Audio) return
   ctx = new Audio()
   ctx.resume()
+  loadClips(ctx)
 
   const source = ctx.createBufferSource()
   source.buffer = purrBuffer()
@@ -43,6 +45,13 @@ export function purr(on) {
 // Short and high, like a kitten.
 export function meow() {
   if (!ctx) return
+  // The very first meow can come before her recording has loaded, so wait for it.
+  clipReady('meow').then((ready) => {
+    if (!ready || !playClip('meow', { rate: 0.95 + Math.random() * 0.15 })) madeUpMeow()     // a little different each time
+  })
+}
+
+function madeUpMeow() {   // a little different each time
   const now = ctx.currentTime, pitch = 1.25 + Math.random() * 0.25
   const voice = ctx.createOscillator(), mouth = ctx.createBiquadFilter(), volume = ctx.createGain()
   voice.type = 'sawtooth'

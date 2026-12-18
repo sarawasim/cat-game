@@ -5,6 +5,7 @@ import { EATING_SECONDS, WALK_SPEED } from '../config.js'
 import { ball, blobShadow, group, matte, mesh } from '../shapes.js'
 import { sparkle } from '../sparkle.js'
 import { pourSound } from '../pour-sound.js'
+import { playClip } from '../clips.js'
 
 // ---------- Easy things to change ----------
 const POUR_SECONDS = 2.4
@@ -116,7 +117,7 @@ function makeMeal(kind, side) {
   function pour(dt, on) {
     if (isMilk) {
       stream.visible = on
-      const top = POUR_HEIGHT, bottom = 0.026
+      const top = POUR_HEIGHT, bottom = 0.029
       stream.scale.set(1 + Math.sin(performance.now() / 70) * 0.12, top - bottom, 1)
       stream.position.y = (top + bottom) / 2
       return
@@ -159,13 +160,14 @@ function makeMeal(kind, side) {
 function feeder(kind, button) {
   return function (game) {
     const { scene, cat, hearts, camera } = game
-    let meal = null, time = 0, eaten = 0, sound = null, begSpot = null, lookAt = null, eatSpot = null
+    let meal = null, time = 0, eaten = 0, sound = null, munching = null, begSpot = null, lookAt = null, eatSpot = null
 
     const clear = () => {
       if (meal) scene.remove(meal.bowl)
       meal = null
       sound?.stop()
-      sound = null
+      munching?.stop()
+      sound = munching = null
     }
 
     const self = {
@@ -207,6 +209,7 @@ function feeder(kind, button) {
         }
         if (!cat.walkTo(eatSpot, { speed: WALK_SPEED }, dt)) return 'walk'
         cat.turnTowards(meal.bowl.position, dt, 6)
+        if (!eaten) munching = playClip(kind === 'milk' ? 'drinking' : 'eatFood', { loop: true })
         eaten += dt / EATING_SECONDS
         meal.contents(1 - eaten * 0.85)
         if (eaten < 1) return kind === 'milk' ? 'drink' : 'eat'
